@@ -12,6 +12,7 @@ def test_root_ingest_and_get_item_routes(isolated_app):
                 "note": "api note",
                 "tags": ["api"],
                 "source_hint": "web",
+                "payload_path": "tests/fixtures/wechat_accessible_article.html",
                 "process_now": False,
             },
         )
@@ -19,6 +20,7 @@ def test_root_ingest_and_get_item_routes(isolated_app):
         data = created.json()
         assert data["status"] == "received"
         assert data["source_hint"] == "web"
+        assert data["payload_path"] == "tests/fixtures/wechat_accessible_article.html"
         assert data["weknora_sync_status"] == "pending"
 
         fetched = client.get(f"/items/{data['id']}")

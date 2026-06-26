@@ -55,6 +55,7 @@ class RawPackageManager:
             "normalized_url": item.normalized_url,
             "platform": platform.value,
             "source_hint": item.source_hint,
+            "payload_path": item.payload_path,
             "note": item.note,
             "tags": item.tags,
             "status": "archived",

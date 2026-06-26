@@ -37,7 +37,10 @@ class IngestProcessor:
             pkg = self.raw_manager.create(item, platform)
             item = self.repo.update(item.id, raw_path=pkg.path.as_posix(), status=ItemStatus.archived.value)
             adapter = self.adapters.get(platform)
-            parsed = await adapter.fetch(item.original_url, pkg.path)  # type: ignore[arg-type]
+            if platform == Platform.wechat_article and item.payload_path:
+                parsed = await adapter.fetch_from_html_path(item.original_url, Path(item.payload_path), pkg.path)  # type: ignore[attr-defined,arg-type]
+            else:
+                parsed = await adapter.fetch(item.original_url, pkg.path)  # type: ignore[arg-type]
             item = self.repo.update(item.id, title=parsed.title, media_type=parsed.media_type, status=ItemStatus.parsed.value)
             self.raw_manager.save_parsed(pkg, parsed)
             item = self.repo.update(item.id, status=ItemStatus.normalized.value)

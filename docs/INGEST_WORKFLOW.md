@@ -259,7 +259,11 @@ MVP：关键词匹配。
 - 只处理用户主动提交的单篇 `mp.weixin.qq.com/s...` 文章链接。
 - 不抓取公众号历史文章，不做搜索，不做批量采集。
 - 使用有限超时和普通请求头抓取页面，不写死 cookie/token，不绕过登录、验证码、付费墙或权限限制。
-- 当普通抓取返回微信验证页时，默认启用 Playwright 浏览器 fallback：使用微信内置浏览器 UA 渲染单篇文章、等待 `#js_content`，并把懒加载图片的 `data-src` 复制到 `src` 后再解析。
+- 当普通抓取返回微信验证页时，按 `WECHAT_FETCH_STRATEGIES` 继续 fallback。默认顺序为 `httpx,playwright_ephemeral,playwright_persistent,chrome_cdp`。
+- `playwright_ephemeral` 使用微信内置浏览器 UA 渲染单篇文章、等待 `#js_content`，并把懒加载图片的 `data-src` 复制到 `src` 后再解析。
+- `playwright_persistent` 通过 `WECHAT_BROWSER_PROFILE_DIR` 复用持久浏览器 profile，适合用户完成一次验证后继续提取。
+- `chrome_cdp` 通过 `WECHAT_CDP_URL` 连接已打开的 Chrome，优先读取匹配 URL 的当前页 DOM。
+- `payload_path` 可作为人工兜底：用户保存可见文章 HTML 后，API/processor 直接解析该 HTML。
 - 浏览器 fallback 优先使用配置项 `WECHAT_BROWSER_EXECUTABLE_PATH`，未配置时会尝试 macOS 系统 Chrome；其他环境可安装 Playwright Chromium。
 - 浏览器 fallback 不是验证码破解。如果浏览器仍停留在验证页，结果继续标记为 `blocked` / `partial`，并记录 warning。
 - 优先从 `#activity-name`、`#js_name`、`#js_author`、`#publish_time`、`#js_content` 提取标题、公众号名称、作者、发布时间和正文，同时保留选择器 fallback。

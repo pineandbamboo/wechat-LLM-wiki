@@ -23,6 +23,7 @@ class ItemRepository:
         note: str | None,
         tags: list[str],
         source_hint: str | None = None,
+        payload_path: str | None = None,
     ) -> Item:
         item_id = str(uuid.uuid4())
         now = _now()
@@ -31,10 +32,10 @@ class ItemRepository:
             conn.execute(
                 """
                 INSERT INTO items(
-                    id, original_url, normalized_url, status, note, source_hint,
+                    id, original_url, normalized_url, status, note, payload_path, source_hint,
                     tags_json, weknora_sync_status, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item_id,
@@ -42,6 +43,7 @@ class ItemRepository:
                     original_url,
                     ItemStatus.received.value,
                     note or text,
+                    payload_path,
                     source_hint,
                     json.dumps(tags, ensure_ascii=False),
                     "pending",

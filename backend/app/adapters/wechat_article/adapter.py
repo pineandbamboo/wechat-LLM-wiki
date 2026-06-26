@@ -105,6 +105,8 @@ BLOCK_TAGS = {
     "ul",
 }
 
+TERMINAL_FETCH_ERROR_TYPES = {"unsupported_url", "article_not_found"}
+
 
 class WeChatArticleAdapter(BaseAdapter):
     platform = "wechat_article"
@@ -113,11 +115,13 @@ class WeChatArticleAdapter(BaseAdapter):
         self,
         transport: httpx.AsyncBaseTransport | None = None,
         enable_browser_fallback: bool | None = None,
+        fetch_strategies: list[str] | None = None,
     ) -> None:
         self.transport = transport
         self.enable_browser_fallback = (
             settings.wechat_browser_fallback_enabled if enable_browser_fallback is None else enable_browser_fallback
         )
+        self.fetch_strategies = fetch_strategies or _configured_fetch_strategies(self.enable_browser_fallback)
 
     def can_handle(self, url: str) -> bool:
         parsed = urlparse(url)
@@ -135,6 +139,65 @@ class WeChatArticleAdapter(BaseAdapter):
                 error_type="unsupported_url",
             )
 
+        attempts: list[dict] = []
+        blocked_result: ParsedItem | None = None
+        last_error: AdapterError | None = None
+        for strategy in self.fetch_strategies:
+            try:
+                parsed = await self._fetch_with_strategy(strategy, url, raw_dir)
+            except AdapterError as exc:
+                last_error = exc
+                attempts.append({"strategy": strategy, "status": "error", "error_type": exc.error_type, "message": str(exc)})
+                if exc.error_type in TERMINAL_FETCH_ERROR_TYPES:
+                    raise exc
+                continue
+
+            parsed.raw_metadata["fetch_method"] = parsed.raw_metadata.get("fetch_method") or strategy
+            if parsed.raw_metadata.get("extraction_status") == "success":
+                parsed.raw_metadata["fetch_attempts"] = attempts + [{"strategy": strategy, "status": "success"}]
+                return parsed
+
+            attempts.append(
+                {
+                    "strategy": strategy,
+                    "status": parsed.raw_metadata.get("extraction_status", "unknown"),
+                    "access_status": parsed.raw_metadata.get("access_status"),
+                }
+            )
+            blocked_result = blocked_result or parsed
+
+        if blocked_result:
+            blocked_result.raw_metadata["fetch_attempts"] = attempts
+            if last_error:
+                blocked_result.warnings.append(f"后续 fallback 失败：{last_error}")
+                blocked_result.raw_metadata["last_fallback_error_type"] = last_error.error_type
+                blocked_result.raw_metadata["last_fallback_error"] = str(last_error)
+            return blocked_result
+
+        if last_error:
+            raise last_error
+        raise AdapterError(
+            "No WeChat fetch strategies are configured.",
+            retryable=False,
+            error_type="no_fetch_strategy_configured",
+        )
+
+    async def _fetch_with_strategy(self, strategy: str, url: str, raw_dir: Path) -> ParsedItem:
+        if strategy == "httpx":
+            return await self.fetch_with_httpx(url, raw_dir)
+        if strategy == "playwright_ephemeral":
+            return await self.fetch_with_browser(url, raw_dir)
+        if strategy == "playwright_persistent":
+            return await self.fetch_with_persistent_browser(url, raw_dir)
+        if strategy == "chrome_cdp":
+            return await self.fetch_with_cdp(url, raw_dir)
+        raise AdapterError(
+            f"Unknown WeChat fetch strategy: {strategy}",
+            retryable=False,
+            error_type="unknown_fetch_strategy",
+        )
+
+    async def fetch_with_httpx(self, url: str, raw_dir: Path) -> ParsedItem:
         headers = {
             "User-Agent": "wechat-to-llm-wiki/0.2 (+personal archival; single user-submitted URL)",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -166,19 +229,57 @@ class WeChatArticleAdapter(BaseAdapter):
         final_url = str(resp.url)
         self._raise_for_bad_status(resp.status_code)
         parsed = self.parse_html(html, source_url=url, final_url=final_url, status_code=resp.status_code, headers=resp.headers)
-        if self.enable_browser_fallback and parsed.raw_metadata.get("extraction_status") == "blocked":
-            try:
-                browser_parsed = await self.fetch_with_browser(url, raw_dir)
-            except AdapterError as exc:
-                parsed.warnings.append(f"浏览器 fallback 失败：{exc}")
-                parsed.raw_metadata["browser_fallback_error_type"] = exc.error_type
-                parsed.raw_metadata["browser_fallback_error"] = str(exc)
-                return parsed
-            browser_parsed.raw_metadata["httpx_access_status"] = parsed.raw_metadata.get("access_status")
-            return browser_parsed
+        parsed.raw_metadata["fetch_method"] = "httpx"
         return parsed
 
     async def fetch_with_browser(self, url: str, raw_dir: Path) -> ParsedItem:
+        return await self._fetch_with_playwright(url, raw_dir, strategy="playwright_ephemeral", output_name="browser.html")
+
+    async def fetch_with_persistent_browser(self, url: str, raw_dir: Path) -> ParsedItem:
+        if not settings.wechat_browser_profile_dir:
+            raise AdapterError(
+                "WECHAT_BROWSER_PROFILE_DIR is not configured.",
+                retryable=False,
+                error_type="persistent_profile_unconfigured",
+            )
+        settings.wechat_browser_profile_dir.mkdir(parents=True, exist_ok=True)
+        return await self._fetch_with_playwright(
+            url,
+            raw_dir,
+            strategy="playwright_persistent",
+            output_name="persistent-browser.html",
+            profile_dir=settings.wechat_browser_profile_dir,
+        )
+
+    async def fetch_from_html_path(self, url: str, html_path: Path, raw_dir: Path) -> ParsedItem:
+        if not self.can_handle(url):
+            raise AdapterError(
+                "Unsupported WeChat article URL. Only single mp.weixin.qq.com/s article links are accepted.",
+                retryable=False,
+                error_type="unsupported_url",
+            )
+        if not html_path.exists() or not html_path.is_file():
+            raise AdapterError(
+                f"Saved HTML file does not exist: {html_path}",
+                retryable=False,
+                error_type="saved_html_not_found",
+            )
+        html = html_path.read_text(encoding="utf-8")
+        (raw_dir / "saved.html").write_text(html, encoding="utf-8")
+        parsed = self.parse_html(html, source_url=url, final_url=url)
+        parsed.raw_metadata["fetch_method"] = "saved_html"
+        parsed.raw_metadata["saved_html_path"] = html_path.as_posix()
+        return parsed
+
+    async def _fetch_with_playwright(
+        self,
+        url: str,
+        raw_dir: Path,
+        *,
+        strategy: str,
+        output_name: str,
+        profile_dir: Path | None = None,
+    ) -> ParsedItem:
         if not self.can_handle(url):
             raise AdapterError(
                 "Unsupported WeChat article URL. Only single mp.weixin.qq.com/s article links are accepted.",
@@ -198,10 +299,28 @@ class WeChatArticleAdapter(BaseAdapter):
         timeout_ms = settings.wechat_browser_timeout_seconds * 1000
         try:
             async with async_playwright() as playwright:
-                launch_kwargs = {"headless": True}
+                launch_kwargs = {"headless": settings.wechat_browser_headless}
                 executable_path = _browser_executable_path()
                 if executable_path:
                     launch_kwargs["executable_path"] = executable_path.as_posix()
+                if profile_dir:
+                    context = await playwright.chromium.launch_persistent_context(
+                        profile_dir.as_posix(),
+                        user_agent=WECHAT_BROWSER_USER_AGENT,
+                        locale="zh-CN",
+                        viewport={"width": 390, "height": 1200},
+                        extra_http_headers={
+                            "Referer": "https://mp.weixin.qq.com/",
+                            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.6",
+                        },
+                        **launch_kwargs,
+                    )
+                    try:
+                        parsed = await self._parse_playwright_context(context, url, raw_dir, output_name, strategy)
+                    finally:
+                        await context.close()
+                    return parsed
+
                 browser = await playwright.chromium.launch(**launch_kwargs)
                 try:
                     context = await browser.new_context(
@@ -213,36 +332,7 @@ class WeChatArticleAdapter(BaseAdapter):
                             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.6",
                         },
                     )
-                    page = await context.new_page()
-                    response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
-                    try:
-                        await page.wait_for_selector("#js_content", timeout=min(timeout_ms, 10000))
-                    except PlaywrightTimeoutError:
-                        pass
-                    await page.evaluate(
-                        """() => {
-                            document.querySelectorAll('img[data-src]').forEach((img) => {
-                                const dataSrc = img.getAttribute('data-src');
-                                if (dataSrc && (!img.getAttribute('src') || img.getAttribute('src').startsWith('data:'))) {
-                                    img.setAttribute('src', dataSrc);
-                                }
-                            });
-                        }"""
-                    )
-                    await page.wait_for_timeout(1000)
-                    html = await page.content()
-                    final_url = page.url
-                    (raw_dir / "browser.html").write_text(html, encoding="utf-8")
-                    parsed = self.parse_html(
-                        html,
-                        source_url=url,
-                        final_url=final_url,
-                        status_code=response.status if response else None,
-                        headers=dict(response.headers) if response else {},
-                    )
-                    parsed.raw_metadata["fetch_method"] = "playwright_browser"
-                    parsed.raw_metadata["browser_user_agent"] = WECHAT_BROWSER_USER_AGENT
-                    return parsed
+                    return await self._parse_playwright_context(context, url, raw_dir, output_name, strategy)
                 finally:
                     await browser.close()
         except PlaywrightTimeoutError as exc:
@@ -259,6 +349,120 @@ class WeChatArticleAdapter(BaseAdapter):
                 retryable=False,
                 error_type="browser_fallback_failed",
             ) from exc
+
+    async def fetch_with_cdp(self, url: str, raw_dir: Path) -> ParsedItem:
+        if not settings.wechat_cdp_url:
+            raise AdapterError(
+                "WECHAT_CDP_URL is not configured.",
+                retryable=False,
+                error_type="chrome_cdp_unconfigured",
+            )
+        try:
+            from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+            from playwright.async_api import async_playwright
+        except ImportError as exc:
+            raise AdapterError(
+                "Playwright is not installed; Chrome CDP fallback is unavailable.",
+                retryable=False,
+                error_type="browser_fallback_unavailable",
+            ) from exc
+
+        try:
+            async with async_playwright() as playwright:
+                browser = await playwright.chromium.connect_over_cdp(
+                    settings.wechat_cdp_url,
+                    timeout=settings.wechat_browser_timeout_seconds * 1000,
+                )
+                context = browser.contexts[0] if browser.contexts else await browser.new_context()
+                page = await _find_matching_wechat_page(context.pages, url)
+                if page is None:
+                    page = await context.new_page()
+                    return await self._parse_playwright_page(
+                        page,
+                        url,
+                        raw_dir,
+                        "chrome-cdp.html",
+                        "chrome_cdp",
+                        navigate=True,
+                    )
+                return await self._parse_playwright_page(
+                    page,
+                    url,
+                    raw_dir,
+                    "chrome-cdp.html",
+                    "chrome_cdp",
+                    navigate=False,
+                )
+        except PlaywrightTimeoutError as exc:
+            raise AdapterError(
+                f"WeChat Chrome CDP fallback timed out after {settings.wechat_browser_timeout_seconds} seconds.",
+                retryable=True,
+                error_type="chrome_cdp_timeout",
+            ) from exc
+        except AdapterError:
+            raise
+        except Exception as exc:
+            raise AdapterError(
+                f"WeChat Chrome CDP fallback failed: {exc}",
+                retryable=False,
+                error_type="chrome_cdp_failed",
+            ) from exc
+
+    async def _parse_playwright_context(
+        self,
+        context,
+        url: str,
+        raw_dir: Path,
+        output_name: str,
+        strategy: str,
+    ) -> ParsedItem:
+        page = await context.new_page()
+        return await self._parse_playwright_page(page, url, raw_dir, output_name, strategy, navigate=True)
+
+    async def _parse_playwright_page(
+        self,
+        page,
+        url: str,
+        raw_dir: Path,
+        output_name: str,
+        strategy: str,
+        *,
+        navigate: bool,
+    ) -> ParsedItem:
+        from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+
+        response = None
+        timeout_ms = settings.wechat_browser_timeout_seconds * 1000
+        if navigate:
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        try:
+            await page.wait_for_selector("#js_content", timeout=min(timeout_ms, 10000))
+        except PlaywrightTimeoutError:
+            pass
+        await page.evaluate(
+            """() => {
+                document.querySelectorAll('img[data-src]').forEach((img) => {
+                    const dataSrc = img.getAttribute('data-src');
+                    if (dataSrc && (!img.getAttribute('src') || img.getAttribute('src').startsWith('data:'))) {
+                        img.setAttribute('src', dataSrc);
+                    }
+                });
+            }"""
+        )
+        await page.wait_for_timeout(1000)
+        html = await page.content()
+        final_url = page.url
+        (raw_dir / output_name).write_text(html, encoding="utf-8")
+        parsed = self.parse_html(
+            html,
+            source_url=url,
+            final_url=final_url,
+            status_code=response.status if response else None,
+            headers=dict(response.headers) if response else {},
+        )
+        parsed.raw_metadata["fetch_method"] = strategy
+        parsed.raw_metadata["browser_user_agent"] = WECHAT_BROWSER_USER_AGENT
+        return parsed
 
     def parse_html(
         self,
@@ -441,6 +645,41 @@ def _browser_executable_path() -> Path | None:
         if candidate.exists():
             return candidate
     return None
+
+
+def _configured_fetch_strategies(enable_browser_fallback: bool) -> list[str]:
+    if not enable_browser_fallback:
+        return ["httpx"]
+    strategies = [part.strip() for part in settings.wechat_fetch_strategies.split(",") if part.strip()]
+    return strategies or ["httpx"]
+
+
+async def _find_matching_wechat_page(pages, source_url: str):
+    for page in pages:
+        if _wechat_urls_match(page.url, source_url):
+            return page
+    for page in pages:
+        if "mp.weixin.qq.com" not in page.url:
+            continue
+        try:
+            has_body = await page.locator("#js_content").count()
+        except Exception:
+            has_body = 0
+        if has_body:
+            return page
+    return None
+
+
+def _wechat_urls_match(candidate_url: str, source_url: str) -> bool:
+    candidate = urlparse(candidate_url)
+    source = urlparse(source_url)
+    if candidate.netloc.lower() != "mp.weixin.qq.com" or source.netloc.lower() != "mp.weixin.qq.com":
+        return False
+    if candidate.path == source.path:
+        return True
+    if source.path.startswith("/s/") and candidate.path.startswith("/s/"):
+        return source.path.rstrip("/") == candidate.path.rstrip("/")
+    return False
 
 
 def _is_wechat_verification_page(original_url: str, final_url: str, html: str, text: str) -> bool:

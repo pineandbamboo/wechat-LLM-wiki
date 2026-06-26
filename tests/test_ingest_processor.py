@@ -102,3 +102,32 @@ async def test_ingest_detects_duplicate_by_content_hash(isolated_app):
     assert second_result.weknora_sync_status == "skipped"
     log = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
     assert f" | duplicate_detected | {second.id} | duplicate | " in log
+
+
+@pytest.mark.asyncio
+async def test_ingest_wechat_from_saved_html_payload_path(isolated_app):
+    kb = isolated_app["knowledge_base"]
+    repo = ItemRepository()
+    item = repo.create(
+        "https://mp.weixin.qq.com/s/exampleArticle",
+        text=None,
+        note=None,
+        tags=["wechat"],
+        source_hint="wechat_article",
+        payload_path=Path("tests/fixtures/wechat_accessible_article.html").as_posix(),
+    )
+    processor = IngestProcessor(repo)
+
+    result = await processor.process(item.id)
+
+    assert result.status == ItemStatus.synced.value
+    assert result.platform == "wechat_article"
+    assert result.title == "微信公众号 P1.1 测试文章"
+    raw_path = Path(result.raw_path)
+    parsed = (raw_path / "parsed.json").read_text(encoding="utf-8")
+    assert '"fetch_method": "saved_html"' in parsed
+    assert (raw_path / "saved.html").exists()
+
+    source_text = Path(result.source_page_path).read_text(encoding="utf-8")
+    assert "微信公众号 P1.1 测试文章" in source_text
+    assert "这是第一段正文" in source_text

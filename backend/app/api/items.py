@@ -23,6 +23,7 @@ async def _create_item(request: Request, payload: CreateItemRequest) -> Item:
         payload.note,
         payload.tags,
         payload.source_hint,
+        payload.payload_path,
     )
     if payload.process_now:
         processor = _processor_for(request)

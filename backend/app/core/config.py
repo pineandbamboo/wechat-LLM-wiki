@@ -17,7 +17,11 @@ class Settings(BaseSettings):
     archivebox_api_key: str | None = None
 
     wechat_browser_fallback_enabled: bool = True
+    wechat_fetch_strategies: str = "httpx,playwright_ephemeral,playwright_persistent,chrome_cdp"
     wechat_browser_timeout_seconds: int = 30
     wechat_browser_executable_path: Path | None = None
+    wechat_browser_headless: bool = True
+    wechat_browser_profile_dir: Path | None = None
+    wechat_cdp_url: str | None = None
 
 settings = Settings()

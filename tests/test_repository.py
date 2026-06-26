@@ -11,11 +11,13 @@ def test_item_repository_create_update_get_list(isolated_app):
         note="save this",
         tags=["ai", "wiki"],
         source_hint="web",
+        payload_path="tests/fixtures/source.html",
     )
 
     assert item.status == ItemStatus.received.value
     assert item.original_url == "https://example.com/post"
     assert item.source_hint == "web"
+    assert item.payload_path == "tests/fixtures/source.html"
     assert item.tags == ["ai", "wiki"]
     assert item.weknora_sync_status == "pending"
 

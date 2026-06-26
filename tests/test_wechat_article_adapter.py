@@ -29,6 +29,25 @@ class BrowserFallbackAdapter(WeChatArticleAdapter):
         return parsed
 
 
+class MultiStrategyAdapter(WeChatArticleAdapter):
+    async def fetch_with_httpx(self, url: str, raw_dir: Path):
+        parsed = self.parse_html(
+            Path("tests/fixtures/wechat_verification.html").read_text(encoding="utf-8"),
+            source_url=url,
+            final_url=url,
+        )
+        parsed.raw_metadata["fetch_method"] = "test_httpx"
+        return parsed
+
+    async def fetch_with_browser(self, url: str, raw_dir: Path):
+        raise AdapterError("ephemeral failed", retryable=False, error_type="ephemeral_failed")
+
+    async def fetch_with_persistent_browser(self, url: str, raw_dir: Path):
+        parsed = self.parse_html(accessible_fixture(), source_url=url, final_url=url)
+        parsed.raw_metadata["fetch_method"] = "test_persistent"
+        return parsed
+
+
 def test_wechat_adapter_accepts_only_single_article_urls():
     adapter = WeChatArticleAdapter()
 
@@ -175,8 +194,37 @@ async def test_fetch_uses_browser_fallback_when_httpx_hits_verification(tmp_path
     parsed = await adapter.fetch(WECHAT_URL, tmp_path)
 
     assert parsed.raw_metadata["fetch_method"] == "test_browser_fallback"
-    assert parsed.raw_metadata["httpx_access_status"] == "blocked_by_verification"
     assert parsed.raw_metadata["extraction_status"] == "success"
+    assert parsed.raw_metadata["fetch_attempts"][0]["strategy"] == "httpx"
+    assert parsed.raw_metadata["fetch_attempts"][0]["access_status"] == "blocked_by_verification"
     assert parsed.title == "微信公众号 P1.1 测试文章"
     assert (tmp_path / "original.html").exists()
     assert (tmp_path / "browser.html").exists()
+
+
+@pytest.mark.asyncio
+async def test_fetch_strategy_chain_can_continue_to_persistent_browser(tmp_path):
+    adapter = MultiStrategyAdapter(fetch_strategies=["httpx", "playwright_ephemeral", "playwright_persistent"])
+
+    parsed = await adapter.fetch(WECHAT_URL, tmp_path)
+
+    assert parsed.raw_metadata["fetch_method"] == "test_persistent"
+    assert parsed.raw_metadata["extraction_status"] == "success"
+    assert parsed.raw_metadata["fetch_attempts"] == [
+        {"strategy": "httpx", "status": "blocked", "access_status": "blocked_by_verification"},
+        {"strategy": "playwright_ephemeral", "status": "error", "error_type": "ephemeral_failed", "message": "ephemeral failed"},
+        {"strategy": "playwright_persistent", "status": "success"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_fetch_from_saved_html_path(tmp_path):
+    html_path = Path("tests/fixtures/wechat_accessible_article.html")
+    adapter = WeChatArticleAdapter(fetch_strategies=[])
+
+    parsed = await adapter.fetch_from_html_path(WECHAT_URL, html_path, tmp_path)
+
+    assert parsed.raw_metadata["fetch_method"] == "saved_html"
+    assert parsed.raw_metadata["saved_html_path"] == html_path.as_posix()
+    assert parsed.title == "微信公众号 P1.1 测试文章"
+    assert (tmp_path / "saved.html").exists()

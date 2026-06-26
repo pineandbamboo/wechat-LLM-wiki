@@ -57,7 +57,21 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-微信公众号文章在普通抓取返回验证页时会启用 Playwright browser fallback。macOS 会优先使用系统 Google Chrome；其他环境可在 `.env` 设置 `WECHAT_BROWSER_EXECUTABLE_PATH`，或执行 `python -m playwright install chromium` 安装浏览器运行时。
+微信公众号文章在普通抓取返回验证页时会按 `WECHAT_FETCH_STRATEGIES` 顺序 fallback。默认顺序是 `httpx,playwright_ephemeral,playwright_persistent,chrome_cdp`。macOS 会优先使用系统 Google Chrome；其他环境可在 `.env` 设置 `WECHAT_BROWSER_EXECUTABLE_PATH`，或执行 `python -m playwright install chromium` 安装浏览器运行时。
+
+可选兜底方式：
+
+- `WECHAT_BROWSER_PROFILE_DIR=./data/browser-profiles/wechat`：复用持久浏览器 profile。
+- `WECHAT_CDP_URL=http://127.0.0.1:9222`：连接已打开的 Chrome 读取当前页面或复用用户浏览器状态。
+- `payload_path`：API 提交本地保存的微信文章 HTML 文件路径，系统会直接解析该 HTML。
+
+保存 HTML 也可以直接转 Markdown：
+
+```bash
+python scripts/parse_wechat_html.py article.html \
+  --source-url "https://mp.weixin.qq.com/s/example" \
+  -o article.md
+```
 
 提交一个链接：
 

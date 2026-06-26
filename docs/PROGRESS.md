@@ -4,9 +4,9 @@ Last updated: 2026-06-25
 
 ## Current Phase
 
-**Phase: P1.1 completed with browser fallback / P0 completed.**
+**Phase: P1.1 completed with multi-strategy fallback / P0 completed.**
 
-P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser 和 Playwright browser fallback；项目后续可继续处理 Bilibili 元数据/字幕等平台能力。
+P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback；项目后续可继续处理 Bilibili 元数据/字幕等平台能力。
 
 ## P0 Completed
 
@@ -71,7 +71,11 @@ Implemented:
 - Ingest can detect duplicate source pages by adapter-provided `content_hash` and mark repeated items as `duplicate` without compiling/syncing another source page.
 - Live WeChat extraction test is present but skipped by default; set `WECHAT_LIVE_URL` to run manually.
 - Playwright browser fallback is enabled by default when direct fetch returns a WeChat verification page.
+- Default strategy chain is `httpx,playwright_ephemeral,playwright_persistent,chrome_cdp`.
 - Browser fallback uses a MicroMessenger user-agent, waits for `#js_content`, fixes lazy-loaded `data-src` images, then reuses the deterministic parser.
+- Persistent profile fallback is available through `WECHAT_BROWSER_PROFILE_DIR`.
+- Existing Chrome/CDP fallback is available through `WECHAT_CDP_URL`.
+- Saved HTML fallback is available through item `payload_path` and `scripts/parse_wechat_html.py`.
 - Verified target URL `https://mp.weixin.qq.com/s/xJNGxcKlLR7g4rjr9KubhQ` on 2026-06-26:
   - title: `本体图谱与知识图谱概念辨析`
   - publisher: `毛工观察室`
@@ -79,6 +83,12 @@ Implemented:
   - `parsing_status: success`
   - `content_sha256: 280d36d911e97082f0fd7094cca48d9753364125886055a0249ecbf9efd2d6d6`
   - source page: `knowledge-base/wiki/sources/ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi.md`
+- Verified extraction-capable fallback strategies against the same target URL on 2026-06-26:
+  - `playwright_ephemeral`: success, same title/hash, Markdown 2699 chars.
+  - `playwright_persistent`: success, same title/hash, Markdown 2699 chars.
+  - `chrome_cdp`: success, same title/hash, Markdown 2699 chars.
+  - `saved_html`: success, same title/hash, Markdown 2699 chars.
+  - `httpx`: expected blocked verification page for this URL; retained as the fast first attempt, not counted as a successful extraction strategy.
 
 ## Current Limitation
 

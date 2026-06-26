@@ -40,7 +40,11 @@
 
 用户向入口发送一段文字或 Markdown。系统把它保存到 `raw/notes/` 或 `raw/personal/`。如果是个人观点，则写入 concept 页的 My Position，不参与外部事实背书。
 
-### 场景 F：查询与合成
+### 场景 F：文件/文档收藏
+
+用户向入口发送 PDF、Office、EPub、CSV、JSON、XML、ZIP 等文件，或发送指向这类文件的 URL。系统先保存原始文件到 RawPackage，再使用文件 adapter 转 Markdown，生成 source page 并同步到 WeKnora。文件 URL 不由转换器直接抓取，必须先经过本项目的下载、归档、hash 和 failure 记录流程。
+
+### 场景 G：查询与合成
 
 用户问：“根据我的知识库，帮我整理 LLM Wiki 和传统 RAG 的区别。”系统读取 Wiki 层，追溯 sources，生成答案并保存到 outputs。
 
@@ -72,6 +76,7 @@ MVP 不做：
 - Bilibili：`bilibili.com`、`b23.tv`
 - 小红书：`xiaohongshu.com`、`xhslink.com`
 - 抖音：`douyin.com`、`iesdouyin.com`
+- 文件 URL：PDF/DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP 等可安全识别的文件链接
 - 普通网页
 
 ### F3 RawPackage
@@ -115,6 +120,8 @@ ParsedItem 必须包含：
 - transcript
 - raw_metadata
 - warnings
+
+文件 parser 使用同一 `ParsedItem` 输出。MarkItDown 可以作为文件 parser 的内部转换工具，但只能读取已经保存到 RawPackage 的本地文件副本或受控 stream，不能直接抓取外部 URL。
 
 ### F5 Wiki 编译器
 

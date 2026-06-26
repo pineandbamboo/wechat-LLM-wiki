@@ -7,7 +7,8 @@
 ```text
 微信入口 / API 提交
   -> 收件箱队列
-  -> 平台识别
+  -> 输入分流：链接 / 文件 / 文本
+  -> 链接平台识别或文件类型识别
   -> 原始归档 RawPackage
   -> 正文/图文/视频/字幕/转写抽取
   -> 标准 Markdown
@@ -43,8 +44,9 @@ MVP 优先级：
 1. 普通网页 + 微信公众号文章链接。
 2. Bilibili 链接：优先字幕，缺字幕再转写。
 3. 小红书/抖音：先保留 URL、截图、原始 JSON、媒体占位，后续再增强解析。
-4. LLM Wiki 编译器：source 页必须稳定；concept/entity 自动提取可以先用规则占位，后续接 LLM。
-5. SQLite 持久化任务状态，支持失败重试。
+4. 文件摄入：先支持 PDF/Office 等本地文件保存到 RawPackage，再用 MarkItDown 转 Markdown。
+5. LLM Wiki 编译器：source 页必须稳定；concept/entity 自动提取可以先用规则占位，后续接 LLM。
+6. SQLite 持久化任务状态，支持失败重试。
 
 ## 快速启动
 

@@ -45,6 +45,7 @@ Codex 每次改动前必须先阅读：
 - xiaohongshu.com -> xiaohongshu
 - xhslink.com -> xiaohongshu
 - douyin.com -> douyin
+- .pdf URL -> pdf
 - unknown -> web
 
 ### P0.3 RawPackage 写入
@@ -132,6 +133,41 @@ Status: implemented. Fixture-first parser is the deterministic core; Playwright 
 - 获取页面 metadata。
 - 字幕占位接口。
 - transcript.md 生成。
+
+### P1.3 File / Document Ingest with MarkItDown
+
+设计边界：
+
+- Router 层分流 URL / file / text；分流层不解析内容。
+- 链接继续走当前 URL pipeline 和平台 adapter。
+- 文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 转 Markdown。
+- PDF/DOCX 等文件 URL 必须先由项目 HTTP client 下载归档，再把本地 RawPackage 副本交给 MarkItDown；禁止直接 `convert(url)`。
+- 默认只启用 MarkItDown 本地开源转换能力；远程/付费 OCR 或文档理解能力必须显式配置。
+
+实现：
+
+- `backend/app/ingest/input_router.py`
+- `backend/app/ingest/file_classifier.py`
+- `backend/app/services/markitdown_converter.py`
+- `backend/app/adapters/document.py`
+- `backend/app/adapters/pdf.py` 或 `DocumentAdapter` 中的 PDF 分支
+
+功能：
+
+- 支持 PDF 本地文件和 PDF URL 的最小闭环。
+- 后续扩展 DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP。
+- 生成 `ParsedItem` 并记录 converter 名称、版本、MIME、文件大小、content_hash、warnings。
+- 转换失败写结构化 `AdapterError` 和 `failure.json`。
+
+测试：
+
+- router 分流 URL / file / text。
+- FileClassifier 识别 PDF、DOCX、未知文件。
+- AdapterFactory 中 `Platform.pdf` 不 fallback 到 GenericWebAdapter。
+- mock MarkItDown converter，验证 ParsedItem 字段。
+- PDF ingest 完整链路：RawPackage 原始文件、`content.md`、`parsed.json`、source page frontmatter、WeKnora skipped/success。
+- MarkItDown 缺失、转换失败、空内容、超大文件的 failure 测试。
+- 微信验证页回归：MarkItDown fallback 不覆盖现有 `partial/blocked` 语义。
 
 ## P2 — LLM Wiki 增强
 

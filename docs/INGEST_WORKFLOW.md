@@ -4,6 +4,7 @@
 
 ```text
 receive
+  -> route input
   -> classify
   -> deduplicate
   -> raw package
@@ -47,6 +48,16 @@ receive
 
 ### Step 2 Classify
 
+先做输入分流：
+
+```text
+URL -> URL platform classifier
+file -> file type classifier
+text -> note/personal classifier
+```
+
+Router 只做分流，不解析正文、不调用 MarkItDown、不写 Wiki。
+
 使用 `PlatformClassifier`：
 
 ```python
@@ -61,8 +72,11 @@ platform = classifier.classify(url)
 - `douyin`
 - `web`
 - `pdf`
+- `document`
 - `note`
 - `personal`
+
+文件类型识别应结合扩展名、MIME 和 magic bytes。PDF/DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP 等文件进入文件 adapter；视频、音频和图片进入对应媒体流程。
 
 ### Step 3 Deduplicate
 
@@ -118,6 +132,12 @@ archivebox add <url>
 - 保存 response headers。
 - 保存 screenshot 占位。
 
+文件输入：
+
+- 保存上传或本地提交的原始文件到 RawPackage。
+- 对 PDF/DOCX 等文件 URL，先用项目自己的 HTTP client 下载并保存原始响应，再进入文件 adapter。
+- 不允许让文件转换器直接抓取外部 URL。
+
 ### Step 6 Parse
 
 调用 adapter：
@@ -126,6 +146,14 @@ archivebox add <url>
 adapter = adapter_factory.get(platform)
 parsed = await adapter.fetch(url, raw_dir)
 ```
+
+文件 adapter 调用：
+
+```python
+parsed = await document_adapter.convert_local(raw_file_path, raw_dir, source_url=source_url)
+```
+
+MarkItDown 只能作为文件 adapter 的内部实现，且只读取 RawPackage 内的本地文件副本或受控 stream。
 
 ParsedItem：
 
@@ -297,3 +325,14 @@ MVP：关键词匹配。
 - 优先保存链接、标题、作者、封面。
 - 下载失败时保存失败原因。
 - 转写是增强能力，不是 MVP 强依赖。
+
+### 文件 / 文档
+
+策略：
+
+- Router 层把文件和链接分流；文件进入文件类型识别，链接继续走 URL 平台识别。
+- PDF/Office/EPub/CSV/JSON/XML/ZIP 等本地文件优先用 MarkItDownDocumentAdapter 转 Markdown。
+- PDF/DOCX 等文件 URL 必须先由项目 HTTP pipeline 下载、归档、记录 headers/status，再把本地副本交给 MarkItDown。
+- 默认只启用本地开源转换能力；Azure Document Intelligence、Azure Content Understanding、LLM OCR/vision、音频转写等能力必须显式配置。
+- 转换结果必须写入 `parsed.json`、`content.md`，并在 `raw_metadata` 记录 converter 名称、版本、输入文件名、MIME、文件大小和转换 warning。
+- 转换失败必须返回结构化错误，写入 `failure.json`，不得直接 crash。

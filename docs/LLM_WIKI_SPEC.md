@@ -36,7 +36,8 @@ raw/
 ├── transcripts/
 ├── notes/
 ├── personal/
-└── uploads/
+├── uploads/
+└── documents/
 ```
 
 每个 RawPackage：
@@ -128,7 +129,7 @@ wiki/sources/<slug>.md
 type: source
 title: "标题"
 slug: "source-slug"
-platform: wechat_article | bilibili | xiaohongshu | douyin | web | pdf | note | personal
+platform: wechat_article | bilibili | xiaohongshu | douyin | web | pdf | document | note | personal
 source_url: "https://..."
 canonical_source: "https://..."
 author: "作者"
@@ -136,7 +137,7 @@ publisher: "发布者"
 published_at: "YYYY-MM-DD"
 collected_at: "YYYY-MM-DDTHH:MM:SS"
 language: zh-CN
-media_type: article | video | image_text | note | pdf
+media_type: article | video | image_text | note | pdf | document
 raw_path: "raw/..."
 raw_sha256: "..."
 content_sha256: "..."

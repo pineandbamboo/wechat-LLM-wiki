@@ -26,6 +26,8 @@ Raw 层包括：
 - `raw/transcripts/`
 - `raw/notes/`
 - `raw/personal/`
+- `raw/uploads/`
+- `raw/documents/`
 
 Raw 层每个 item 必须有一个独立目录，目录名格式：
 
@@ -151,8 +153,19 @@ generated_by: llm
 4. URL domain 包含 `bilibili.com` 或 `b23.tv` -> Bilibili 流程。
 5. URL domain 包含 `xiaohongshu.com` 或 `xhslink.com` -> 小红书流程。
 6. URL domain 包含 `douyin.com` 或 `iesdouyin.com` -> 抖音流程。
-7. 文件为 PDF -> PDF 参考流程。
-8. 其他 URL -> 普通网页流程。
+7. 文件为 PDF/DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP -> 文件/文档流程。
+8. URL 指向 PDF/DOCX 等文件 -> 先按 URL 流程下载归档，再进入文件/文档流程。
+9. 其他 URL -> 普通网页流程。
+
+### 输入分流原则
+
+router 层只负责把输入分为 URL、文件、文本，不直接解析正文，不调用 LLM，不写 Wiki。
+
+- URL：继续走平台识别和现有 adapter 体系。
+- 文件：先保存原始文件到 RawPackage，再由文件 adapter 转 Markdown。
+- 文本：进入 note 或 personal 流程。
+
+MarkItDown 只能作为文件 adapter 的内部转换工具，读取 RawPackage 内的本地文件副本或受控 stream。禁止让 MarkItDown 直接抓取外部 URL；即使是 PDF/DOCX URL，也必须先由本项目 HTTP pipeline 下载、归档、记录 headers/status/hash，再把本地副本交给 MarkItDown。
 
 ### 外部来源流程
 

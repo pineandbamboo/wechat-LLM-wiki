@@ -16,8 +16,14 @@
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
+│                   Input Routing Layer                        │
+│  url / file / text dispatch; no content parsing               │
+└─────────────────────────────┬───────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
 │                    Classification Layer                      │
-│  url normalization / platform detection / duplicate check     │
+│  URL platform detection / file type detection / duplicate     │
 └─────────────────────────────┬───────────────────────────────┘
                               │
                               ▼
@@ -29,7 +35,7 @@
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                       Adapter Layer                          │
-│  WeChatArticle / Bilibili / Xiaohongshu / Douyin / Web        │
+│  WeChatArticle / Bilibili / Xiaohongshu / Douyin / Web / File │
 └─────────────────────────────┬───────────────────────────────┘
                               │
                               ▼
@@ -69,6 +75,22 @@ MVP 入口：
 - 小程序。
 - 浏览器扩展。
 
+### Input Routing Layer
+
+输入分流层只判断输入形态，不直接解析正文，不写 RawPackage 以外的内容，也不写 Wiki。
+
+分流结果：
+
+- `url`：进入 URL 平台识别和现有 platform adapter 体系。
+- `file`：进入文件类型识别，先保存原始文件到 RawPackage，再由文件 adapter 转 Markdown。
+- `text`：进入 note/personal 流程。
+
+边界：
+
+- 文件转 Markdown 可以使用 MarkItDown，但 MarkItDown 只能读取 RawPackage 内的本地文件副本或受控 stream。
+- 链接仍由本项目自己的 URL pipeline 处理 timeout、user-agent、重试、归档、failure.json 和 raw hash。
+- 即使输入是 PDF/DOCX 链接，也先按 URL 流程下载并保存原始响应，再把本地副本交给文件 adapter；禁止让 MarkItDown 直接 `convert(url)` 抓取外部链接。
+
 ### Inbox Layer
 
 用 SQLite 保存任务状态。
@@ -99,8 +121,9 @@ MVP 入口：
 1. URL 规范化。
 2. 短链展开。
 3. 平台识别。
-4. 去重检测。
-5. source_hint 处理。
+4. 文件类型识别：扩展名、MIME、magic bytes。
+5. 去重检测。
+6. source_hint 处理。
 
 ### Archive Layer
 
@@ -109,9 +132,10 @@ MVP 入口：
 1. 创建 RawPackage 目录。
 2. 调 ArchiveBox 保存网页。
 3. 保存原始响应 HTML。
-4. 保存媒体和图片。
-5. 保存 metadata.json。
-6. 计算目录级 SHA-256。
+4. 保存上传文件或下载得到的原始文件。
+5. 保存媒体和图片。
+6. 保存 metadata.json。
+7. 计算目录级 SHA-256。
 
 ArchiveBox 不是强依赖。若未配置 ArchiveBox，系统仍应本地保存 fetched HTML 和 metadata。
 
@@ -122,6 +146,18 @@ ArchiveBox 不是强依赖。若未配置 ArchiveBox，系统仍应本地保存 
 Adapter 必须只做“解析与抽取”，不直接写 Wiki，不直接同步 WeKnora。
 
 输出统一 `ParsedItem`。
+
+文件 adapter：
+
+- PDF/Office/EPub/CSV/JSON/XML/ZIP 等本地文件优先通过 MarkItDownDocumentAdapter 转 Markdown。
+- MarkItDown 是 adapter 内部实现细节，不拥有 RawPackage、WikiCompiler 或 WeKnoraSync。
+- 默认使用本地开源 converter；Azure Document Intelligence、Azure Content Understanding、LLM OCR/vision、音频转写等远程或付费能力必须显式配置，不能作为默认路径。
+- 转换结果必须补齐 `source_url`、`canonical_source`、`media_type`、`raw_metadata`、`warnings` 和稳定 `content_hash`，再返回 `ParsedItem`。
+
+网页 adapter：
+
+- 普通网页继续以 trafilatura/readability/BeautifulSoup 等正文抽取为主。
+- MarkItDown HTML converter 只可作为低优先级 fallback 或离线对比工具，不能覆盖微信等平台特化解析。
 
 ### Normalization Layer
 
@@ -205,7 +241,8 @@ failed
 ```text
 API receives URL
   -> insert item
-  -> classify platform
+  -> input router dispatches url
+  -> classify URL platform
   -> create raw package
   -> archive URL
   -> adapter.fetch
@@ -219,10 +256,30 @@ API receives URL
 
 ```text
 API receives file
-  -> save to raw/uploads
-  -> infer type
-  -> parse file
+  -> input router dispatches file
+  -> create raw package
+  -> save original file under raw package
+  -> infer file type
+  -> MarkItDownDocumentAdapter.convert_local/convert_stream
   -> normalize
+  -> raw package hash
+  -> wiki compiler
+  -> WeKnora sync
+```
+
+### File URL ingest
+
+```text
+API receives URL ending in PDF/DOCX/etc
+  -> input router dispatches url
+  -> classify as file-like URL when safe
+  -> create raw package
+  -> download with project-controlled HTTP client
+  -> save original response under raw package
+  -> infer file type from headers/path/magic bytes
+  -> MarkItDownDocumentAdapter reads local raw copy
+  -> normalize
+  -> raw package hash
   -> wiki compiler
   -> WeKnora sync
 ```
@@ -265,3 +322,5 @@ API receives plain text
 - 保存内容仅供个人知识管理。
 - 对无法访问或需要权限的内容，记录失败原因。
 - 所有 cookies/session 配置必须由用户显式提供，不写死在代码。
+- 对文件摄入限制允许的目录、扩展名、MIME、大小和 URI scheme，避免任意文件读取。
+- MarkItDown 只能处理已归档到 RawPackage 的本地副本或受控 stream，不直接访问外部 URL。

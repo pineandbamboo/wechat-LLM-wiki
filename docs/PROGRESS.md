@@ -1,12 +1,14 @@
 # Project Progress
 
-Last updated: 2026-06-25
+Last updated: 2026-06-26
 
 ## Current Phase
 
 **Phase: P1.1 completed with multi-strategy fallback / P0 completed.**
 
 P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback；项目后续可继续处理 Bilibili 元数据/字幕等平台能力。
+
+2026-06-26 追加架构决策：router 层将输入分流为链接、文件、文本。链接继续走现有 URL pipeline 和平台 adapter；文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 做本地文件到 Markdown 的转换。MarkItDown 只作为文件 adapter 内部工具，不直接抓取 URL，不写 Wiki，不替代微信/Bilibili/小红书/抖音等平台 adapter。
 
 ## P0 Completed
 
@@ -106,12 +108,15 @@ This is intentional and aligned with project rules:
 Suggested task:
 
 ```text
-Implement Bilibili metadata/subtitle adapter enhancement.
-Keep WeChat browser fallback fixture-tested and avoid adding captcha bypass, cookie hardcoding, or batch account crawling.
+Implement File / Document ingest with MarkItDown for PDF first, or implement Bilibili metadata/subtitle adapter enhancement.
+Keep URL ingest on the existing platform adapter pipeline, and avoid letting MarkItDown fetch external URLs directly.
 ```
 
 Recommended scope:
 
+- Input router for URL / file / text.
+- FileClassifier and MarkItDownDocumentAdapter.
+- PDF local file + PDF URL minimal loop through RawPackage, source page, WeKnora sync.
 - Bilibili metadata extraction.
 - Subtitle discovery and transcript placeholder handling.
 - Keep live platform tests opt-in.
@@ -120,6 +125,7 @@ Recommended scope:
 
 - Real WeChat entry/webhook.
 - Real WeChat login/session handling.
+- File/document ingest with MarkItDown.
 - Bilibili subtitle extraction/transcription.
 - Xiaohongshu/Douyin rich parsing.
 - Concept/entity LLM extraction.

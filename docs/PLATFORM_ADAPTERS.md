@@ -13,6 +13,8 @@ class BaseAdapter:
 
 MVP 已实现：fetch HTML + trafilatura + BeautifulSoup fallback。
 
+MarkItDown HTML converter 不作为默认网页解析器。普通网页继续优先使用正文抽取方案；MarkItDown 只能作为低优先级 fallback 或离线质量对比工具。
+
 ## 3. WeChat Article
 
 已实现：
@@ -75,7 +77,30 @@ MVP：Generic Web fallback。
 - 保存标题、作者、封面。
 - 音频转写。
 
-## 7. Adapter Error
+## 7. File / Document Adapter
+
+规划：使用 MarkItDownDocumentAdapter 支持 PDF/Office/EPub/CSV/JSON/XML/ZIP 等文件到 Markdown。
+
+职责：
+
+- 只接受 RawPackage 内的本地文件副本或受控 stream。
+- 调用 MarkItDown 的窄 API，例如 `convert_local()` 或 `convert_stream()`。
+- 把转换结果映射为 `ParsedItem`，补齐 title、platform、source_url、canonical_source、media_type、markdown、text、raw_metadata、warnings。
+- 在 `raw_metadata` 记录 converter 名称、converter 版本、输入文件名、文件大小、MIME、content_hash 和转换 warning。
+- MarkItDown 缺失、文件不支持、转换为空、文件过大等情况必须返回结构化 `AdapterError`。
+
+禁止：
+
+- 直接调用 MarkItDown `convert(url)` 抓取外部链接。
+- 让 MarkItDown 读取未归档到 RawPackage 的任意本地路径。
+- 默认启用 Azure Document Intelligence、Azure Content Understanding、LLM OCR/vision、音频转写等远程或付费能力。
+
+URL 文件处理：
+
+- PDF/DOCX 等文件 URL 仍先走本项目 HTTP pipeline。
+- 下载、保存 headers/status、计算 hash 后，再把 RawPackage 内的本地副本交给文件 adapter。
+
+## 8. Adapter Error
 
 所有 adapter 错误必须结构化：
 

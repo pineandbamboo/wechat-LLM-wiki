@@ -1,0 +1,77 @@
+import json
+import uuid
+from datetime import datetime, timezone
+from app.db import get_conn
+from app.models.item import Item, ItemStatus
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _row_to_item(row) -> Item:
+    data = dict(row)
+    data["tags"] = json.loads(data.pop("tags_json") or "[]")
+    return Item(**data)
+
+
+class ItemRepository:
+    def create(
+        self,
+        original_url: str | None,
+        text: str | None,
+        note: str | None,
+        tags: list[str],
+        source_hint: str | None = None,
+    ) -> Item:
+        item_id = str(uuid.uuid4())
+        now = _now()
+        # text-only items store text in note for MVP; later create separate payload table.
+        with get_conn() as conn:
+            conn.execute(
+                """
+                INSERT INTO items(
+                    id, original_url, normalized_url, status, note, source_hint,
+                    tags_json, weknora_sync_status, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    item_id,
+                    original_url,
+                    original_url,
+                    ItemStatus.received.value,
+                    note or text,
+                    source_hint,
+                    json.dumps(tags, ensure_ascii=False),
+                    "pending",
+                    now,
+                    now,
+                ),
+            )
+        return self.get(item_id)
+
+    def get(self, item_id: str) -> Item:
+        with get_conn() as conn:
+            row = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
+        if row is None:
+            raise KeyError(item_id)
+        return _row_to_item(row)
+
+    def update(self, item_id: str, **fields) -> Item:
+        if not fields:
+            return self.get(item_id)
+        fields["updated_at"] = _now()
+        assignments = ", ".join(f"{k} = ?" for k in fields)
+        values = list(fields.values()) + [item_id]
+        with get_conn() as conn:
+            conn.execute(f"UPDATE items SET {assignments} WHERE id = ?", values)
+        return self.get(item_id)
+
+    def list(self, status: str | None = None, limit: int = 50) -> list[Item]:
+        with get_conn() as conn:
+            if status:
+                rows = conn.execute("SELECT * FROM items WHERE status = ? ORDER BY created_at DESC LIMIT ?", (status, limit)).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM items ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+        return [_row_to_item(row) for row in rows]

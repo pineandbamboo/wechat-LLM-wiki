@@ -1,0 +1,23 @@
+from pathlib import Path
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = "dev"
+    database_url: str = "sqlite:///./data/app.db"
+    knowledge_base_root: Path = Path("../knowledge-base")
+    request_timeout_seconds: int = 20
+
+    weknora_base_url: str | None = None
+    weknora_api_key: str | None = None
+    weknora_knowledge_base_id: str | None = None
+
+    archivebox_base_url: str | None = None
+    archivebox_api_key: str | None = None
+
+    wechat_browser_fallback_enabled: bool = True
+    wechat_browser_timeout_seconds: int = 30
+    wechat_browser_executable_path: Path | None = None
+
+settings = Settings()

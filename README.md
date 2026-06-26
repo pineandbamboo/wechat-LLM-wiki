@@ -1,0 +1,117 @@
+# WeChat to LLM Wiki Ingestor
+
+把微信里的公众号文章、Bilibili 视频/专栏、小红书图文、抖音视频、普通网页链接，转成一个可离线备份、可追溯、可演化、可同步到 WeKnora 的 LLM Wiki。
+
+本项目不是一个单纯的“爬虫”或“RAG Demo”。它的核心目标是搭建一条稳定的信息摄入管线：
+
+```text
+微信入口 / API 提交
+  -> 收件箱队列
+  -> 平台识别
+  -> 原始归档 RawPackage
+  -> 正文/图文/视频/字幕/转写抽取
+  -> 标准 Markdown
+  -> LLM Wiki 编译：sources / concepts / entities / synthesis / QUESTIONS / log
+  -> WeKnora 同步：用于检索、问答和 Wiki Mode
+```
+
+## 设计原则
+
+1. Raw 层不可变。任何外部来源一旦入库，原始文件只追加不修改。
+2. Wiki 层由 LLM 维护。人类主要浏览和审阅，不直接在 Wiki 层做大量手改。
+3. Outputs 必须持久化。查询、摘要、报告、幻灯片、图表必须保存到 `knowledge-base/outputs/`。
+4. 矛盾必须显式标注。不同来源冲突时，记录到 `Counter Evidence`、`Contradictions`、`Confidence Notes`。
+5. 每次操作必须写日志。所有 ingest、query、reflect、lint、sync 操作写入 `knowledge-base/wiki/log.md`。
+6. 外部来源、个人笔记、AI 输出三者必须分层，避免“用自己的观点给自己背书”。
+7. WeKnora 是检索与问答引擎，不是唯一知识资产。本地 Markdown Wiki 是长期资产。
+
+## MVP 范围
+
+第一阶段只要求跑通：
+
+```text
+POST /api/v1/items {url}
+  -> 识别平台
+  -> 生成 raw 包
+  -> 生成 source Markdown
+  -> 写入 knowledge-base/wiki/sources/
+  -> 同步到 WeKnora manual knowledge API
+```
+
+MVP 优先级：
+
+1. 普通网页 + 微信公众号文章链接。
+2. Bilibili 链接：优先字幕，缺字幕再转写。
+3. 小红书/抖音：先保留 URL、截图、原始 JSON、媒体占位，后续再增强解析。
+4. LLM Wiki 编译器：source 页必须稳定；concept/entity 自动提取可以先用规则占位，后续接 LLM。
+5. SQLite 持久化任务状态，支持失败重试。
+
+## 快速启动
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+
+微信公众号文章在普通抓取返回验证页时会启用 Playwright browser fallback。macOS 会优先使用系统 Google Chrome；其他环境可在 `.env` 设置 `WECHAT_BROWSER_EXECUTABLE_PATH`，或执行 `python -m playwright install chromium` 安装浏览器运行时。
+
+提交一个链接：
+
+```bash
+curl -X POST http://localhost:8000/ingest \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://mp.weixin.qq.com/s/example", "note":"测试文章", "tags":["wechat"]}'
+```
+
+查询 item 状态：
+
+```bash
+curl http://localhost:8000/items/<item_id>
+```
+
+初始化本地知识库：
+
+```bash
+python scripts/init_knowledge_base.py --root ./knowledge-base
+python scripts/wiki_lint.py --root ./knowledge-base
+```
+
+## Codex 使用方式
+
+先打开 `prompts/CODEX_MASTER_PROMPT.md`，把里面的内容完整复制给 Codex。然后让 Codex 按 `docs/IMPLEMENTATION_PLAN.md` 的顺序实现。
+
+最建议的第一条 Codex 指令：
+
+```text
+请先阅读 README.md、AGENTS.md、docs/ARCHITECTURE.md、docs/IMPLEMENTATION_PLAN.md，然后实现 P0 任务：SQLite 持久化、ingest 状态机、RawPackage 写入、source page 编译、WeKnora manual sync 的最小闭环。不要先做 UI，也不要先做复杂爬虫。
+```
+
+## 目录说明
+
+```text
+backend/                         FastAPI 后端
+backend/app/adapters/            平台解析器
+backend/app/wiki/                LLM Wiki 编译器、schema、lint、WeKnora sync
+backend/app/ingest/              ingest 状态机、任务调度、RawPackage 生成
+knowledge-base/                  本地 LLM Wiki 示例目录
+prompts/                         给 Codex / LLM 的开发提示词
+scripts/                         初始化、lint、reflect、批处理脚本
+infra/                           docker-compose 等部署文件
+docs/                            详细设计文档
+```
+
+## 重要文档阅读顺序
+
+1. `AGENTS.md`
+2. `docs/PRD.md`
+3. `docs/ARCHITECTURE.md`
+4. `docs/LLM_WIKI_SPEC.md`
+5. `docs/INGEST_WORKFLOW.md`
+6. `docs/WIKI_SCHEMA.md`
+7. `docs/IMPLEMENTATION_PLAN.md`
+8. `docs/PROGRESS.md`
+9. `prompts/CODEX_MASTER_PROMPT.md`

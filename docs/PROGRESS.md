@@ -1,0 +1,117 @@
+# Project Progress
+
+Last updated: 2026-06-25
+
+## Current Phase
+
+**Phase: P1.1 completed with browser fallback / P0 completed.**
+
+P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser 和 Playwright browser fallback；项目后续可继续处理 Bilibili 元数据/字幕等平台能力。
+
+## P0 Completed
+
+- FastAPI can start.
+- `POST /ingest` accepts `url`, optional `note`, `tags`, `source_hint`.
+- `GET /items/{item_id}` returns item status, platform, raw path, source page path, error, and WeKnora sync status.
+- SQLite persists ingest items.
+- P0 state machine is implemented:
+  - `received`
+  - `identified`
+  - `archived`
+  - `parsed`
+  - `normalized`
+  - `compiled`
+  - `synced`
+  - `failed`
+- Platform detection supports:
+  - web
+  - WeChat article URL
+  - Bilibili URL
+  - Xiaohongshu URL
+  - Douyin URL
+- RawPackage writes:
+  - `metadata.json`
+  - `content.md`
+  - `raw_url.txt`
+  - `parsed.json`
+  - `original.html` when fetched
+- RawPackage SHA-256 is calculated and written to metadata.
+- WikiCompiler writes `knowledge-base/wiki/sources/<slug>.md`.
+- Source page frontmatter includes required P0 fields.
+- `knowledge-base/wiki/log.md` is appended on ingest.
+- WeKnora is optional:
+  - unconfigured -> `weknora_sync_status: skipped`
+  - configured path is reserved for manual Markdown sync.
+- Integration and contract tests were added.
+- Latest verification: `pytest` passed with 15 tests.
+
+## Recent Fix
+
+微信公众号可能返回 `环境异常 / 完成验证` 页面。之前系统会把这个页面当作成功文章正文解析。
+
+This has been fixed:
+
+- WeChat verification pages are detected.
+- The original submitted URL remains the source URL.
+- The parsed result is marked as blocked/partial through warnings.
+- Source pages with adapter warnings use `parsing_status: partial`.
+- Regression tests cover this case without accessing real WeChat.
+
+## P1.1 WeChat Adapter Enhancement
+
+Implemented:
+
+- `WeChatArticleAdapter` now validates single-article `mp.weixin.qq.com/s...` URLs.
+- Accessible saved WeChat HTML fixtures extract title, account name, author, publish time, body Markdown, image references, and normalized `content_hash`.
+- Body extraction focuses on article content selectors such as `#js_content` with fallback selectors.
+- Markdown output includes YAML frontmatter for downstream knowledge-base processing.
+- Images prefer lazy-load fields such as `data-src`; current behavior keeps original image URLs and records hotlink/expiry warnings.
+- Verification/environment-check pages remain `blocked` / `partial` and are not treated as successful article extraction.
+- Adapter errors use structured `error_type` values for unsupported URLs, deleted/missing articles, access restrictions, timeout/access failure, and missing body nodes.
+- Ingest can detect duplicate source pages by adapter-provided `content_hash` and mark repeated items as `duplicate` without compiling/syncing another source page.
+- Live WeChat extraction test is present but skipped by default; set `WECHAT_LIVE_URL` to run manually.
+- Playwright browser fallback is enabled by default when direct fetch returns a WeChat verification page.
+- Browser fallback uses a MicroMessenger user-agent, waits for `#js_content`, fixes lazy-loaded `data-src` images, then reuses the deterministic parser.
+- Verified target URL `https://mp.weixin.qq.com/s/xJNGxcKlLR7g4rjr9KubhQ` on 2026-06-26:
+  - title: `本体图谱与知识图谱概念辨析`
+  - publisher: `毛工观察室`
+  - published_at: `2026-06-14`
+  - `parsing_status: success`
+  - `content_sha256: 280d36d911e97082f0fd7094cca48d9753364125886055a0249ecbf9efd2d6d6`
+  - source page: `knowledge-base/wiki/sources/ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi.md`
+
+## Current Limitation
+
+P1.1 supports publicly accessible WeChat article HTML and can recover many direct-fetch verification failures through Playwright browser rendering. It intentionally does not solve pages that still require manual verification after browser rendering. The system records that condition correctly, does not bypass verification, and does not fetch protected article bodies.
+
+This is intentional and aligned with project rules:
+
+- Do not bypass platform verification.
+- Do not hardcode cookies, tokens, or login state.
+- Do not do high-risk scraping.
+- Do not crawl account history or search WeChat.
+
+## Recommended Next Session
+
+Suggested task:
+
+```text
+Implement Bilibili metadata/subtitle adapter enhancement.
+Keep WeChat browser fallback fixture-tested and avoid adding captcha bypass, cookie hardcoding, or batch account crawling.
+```
+
+Recommended scope:
+
+- Bilibili metadata extraction.
+- Subtitle discovery and transcript placeholder handling.
+- Keep live platform tests opt-in.
+
+## Not Started Yet
+
+- Real WeChat entry/webhook.
+- Real WeChat login/session handling.
+- Bilibili subtitle extraction/transcription.
+- Xiaohongshu/Douyin rich parsing.
+- Concept/entity LLM extraction.
+- Deduplication and retry queue.
+- UI.

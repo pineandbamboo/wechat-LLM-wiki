@@ -1,0 +1,195 @@
+# Implementation Plan for Codex
+
+## 0. 工作方式
+
+Codex 每次改动前必须先阅读：
+
+- `README.md`
+- `AGENTS.md`
+- `docs/ARCHITECTURE.md`
+- `docs/INGEST_WORKFLOW.md`
+- `docs/WIKI_SCHEMA.md`
+
+不要先做 UI。不要先做复杂平台爬虫。先把状态机、本地 Raw/Wiki 写入、WeKnora 同步闭环跑通。
+
+## P0 — 最小可运行闭环
+
+### P0.1 SQLite 持久化
+
+实现：
+
+- `backend/app/db.py`
+- `backend/app/repositories/items.py`
+- SQLite schema migration
+
+表：`items`。
+
+测试：
+
+- create item
+- update status
+- get item
+- list items
+
+### P0.2 平台识别
+
+实现：
+
+- `backend/app/ingest/classifier.py`
+
+测试：
+
+- mp.weixin.qq.com -> wechat_article
+- bilibili.com -> bilibili
+- b23.tv -> bilibili
+- xiaohongshu.com -> xiaohongshu
+- xhslink.com -> xiaohongshu
+- douyin.com -> douyin
+- unknown -> web
+
+### P0.3 RawPackage 写入
+
+实现：
+
+- `backend/app/ingest/raw_package.py`
+
+功能：
+
+- 生成目录名。
+- 写 metadata.json。
+- 写 content.md。
+- 写 failure.json。
+- 计算目录 hash。
+
+### P0.4 普通 Web Adapter
+
+实现：
+
+- `backend/app/adapters/generic_web.py`
+
+功能：
+
+- httpx fetch。
+- readability/trafilatura 可选。
+- 生成 ParsedItem。
+- 失败时结构化错误。
+
+### P0.5 Wiki Source Compiler
+
+实现：
+
+- `backend/app/wiki/compiler.py`
+- `backend/app/wiki/templates.py`
+
+功能：
+
+- 从 ParsedItem + RawPackage 生成 source page。
+- 更新 index。
+- 写 log。
+
+### P0.6 WeKnora Sync
+
+实现：
+
+- `backend/app/clients/weknora.py`
+- `backend/app/wiki/weknora_sync.py`
+
+功能：
+
+- manual knowledge API。
+- 环境变量配置。
+- 失败记录。
+
+### P0.7 API
+
+实现：
+
+- `POST /api/v1/items`
+- `GET /api/v1/items/{id}`
+- `POST /api/v1/items/{id}/process`
+
+MVP 可以同步处理，后续再换队列。
+
+## P1 — 微信公众号和 Bilibili
+
+### P1.1 WeChat Article Adapter
+
+Status: implemented. Fixture-first parser is the deterministic core; Playwright browser fallback is enabled for user-submitted WeChat article URLs when direct fetch returns a verification page.
+
+功能：
+
+- 识别 mp.weixin.qq.com。
+- fetch HTML。
+- 提取 title、author、publisher、published_at、body。
+- 图片 URL 保留。
+- 遇到验证码/登录态写 warning。
+
+### P1.2 Bilibili Adapter
+
+功能：
+
+- 解析 bvid。
+- 获取页面 metadata。
+- 字幕占位接口。
+- transcript.md 生成。
+
+## P2 — LLM Wiki 增强
+
+### P2.1 Concept / Entity Extractor
+
+MVP 使用规则；后续接 LLM。
+
+### P2.2 QUESTIONS 匹配
+
+读取 QUESTIONS，基于关键词/LLM 判断新 source 是否相关。
+
+### P2.3 Lint
+
+实现 `scripts/wiki_lint.py`。
+
+### P2.4 Reflect
+
+实现 `scripts/wiki_reflect.py`，先生成 scaffold 报告。
+
+## P3 — 微信入口
+
+### P3.1 公众号 webhook
+
+- 校验签名。
+- 接收文本/链接消息。
+- 提交到 items。
+
+### P3.2 文件传输助手 RPA
+
+只做独立模块，不影响主线。
+
+## P4 — 小红书、抖音、媒体转写
+
+### P4.1 小红书 adapter
+
+优先 raw 归档，解析失败保留失败原因。
+
+### P4.2 抖音 adapter
+
+优先 raw 归档，转写后续增强。
+
+### P4.3 Transcriber
+
+支持 faster-whisper 或 FunASR。
+
+## P5 — Web UI
+
+- 收件箱。
+- 任务状态。
+- source preview。
+- 失败重试。
+- 手工修正 metadata。
+
+## 验收命令
+
+```bash
+pytest
+python scripts/init_knowledge_base.py --root knowledge-base
+python scripts/wiki_lint.py --root knowledge-base
+uvicorn app.main:app --reload
+```

@@ -188,6 +188,7 @@ class BilibiliAdapter(BaseAdapter):
             "subtitle_status": subtitle_result["subtitle_status"],
             "transcript_status": subtitle_result["transcript_status"],
             "selected_subtitle": subtitle_result["selected_subtitle"],
+            "need_login_subtitle": subtitle_result["need_login_subtitle"],
         }
 
         return ParsedItem(
@@ -297,6 +298,7 @@ class BilibiliAdapter(BaseAdapter):
         warnings: list[str] = []
         tracks: list[dict] = []
         chapters: list[dict] = []
+        need_login_subtitle = False
 
         for request in self._subtitle_requests(meta):
             try:
@@ -308,6 +310,7 @@ class BilibiliAdapter(BaseAdapter):
                 )
                 raw_files.append(f"archive/{request['filename']}")
                 data = payload.get("data") or {}
+                need_login_subtitle = bool(data.get("need_login_subtitle"))
                 chapters = _normalize_chapters(self.map_chapters(data))
                 tracks = self.map_subtitle_tracks(data.get("subtitle", {}).get("subtitles") or [], request["source"])
                 break
@@ -317,15 +320,23 @@ class BilibiliAdapter(BaseAdapter):
                 continue
 
         if not tracks:
+            if need_login_subtitle:
+                warnings = [
+                    "Bilibili reports subtitle tracks require login; authenticated browser/cookie context is not configured."
+                ]
+                subtitle_status = "login_required"
+            else:
+                warnings = warnings or ["Bilibili video has no available subtitle track; audio transcription is not enabled."]
+                subtitle_status = "no_subtitle_track"
             return {
                 "transcript": self._placeholder_transcript(meta),
-                "warnings": warnings
-                or ["Bilibili video has no available subtitle track; audio transcription is not enabled."],
+                "warnings": warnings,
                 "raw_files": raw_files,
                 "tracks": [],
-                "subtitle_status": "no_subtitle_track",
+                "subtitle_status": subtitle_status,
                 "transcript_status": "placeholder",
                 "selected_subtitle": None,
+                "need_login_subtitle": need_login_subtitle,
             }
 
         selected = pick_preferred_subtitle(tracks)
@@ -343,6 +354,7 @@ class BilibiliAdapter(BaseAdapter):
             "subtitle_status": "success",
             "transcript_status": "subtitle",
             "selected_subtitle": selected,
+            "need_login_subtitle": need_login_subtitle,
         }
 
     async def _fetch_selected_subtitle(

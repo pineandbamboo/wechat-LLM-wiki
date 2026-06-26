@@ -170,8 +170,34 @@ async def test_fetch_bilibili_no_subtitles_keeps_metadata_with_warning(tmp_path:
     assert parsed.transcript is not None
     assert "暂无可用字幕" in parsed.transcript
     assert parsed.raw_metadata["subtitle_status"] == "no_subtitle_track"
+    assert parsed.raw_metadata["need_login_subtitle"] is False
     assert parsed.raw_metadata["transcript_status"] == "placeholder"
     assert parsed.warnings == ["Bilibili video has no available subtitle track; audio transcription is not enabled."]
+
+
+@pytest.mark.asyncio
+async def test_fetch_bilibili_login_required_subtitle_is_not_reported_as_no_track(tmp_path: Path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "x/web-interface/view" in url:
+            return httpx.Response(200, json=view_payload(), request=request)
+        if "x/player/wbi/v2" in url:
+            payload = subtitle_list_payload()
+            payload["data"]["need_login_subtitle"] = True
+            payload["data"]["subtitle"]["subtitles"] = []
+            return httpx.Response(200, json=payload, request=request)
+        return httpx.Response(404, json={"code": -404, "message": "not found"}, request=request)
+
+    adapter = BilibiliAdapter(transport=httpx.MockTransport(handler))
+
+    parsed = await adapter.fetch(BILIBILI_URL, tmp_path)
+
+    assert parsed.raw_metadata["subtitle_status"] == "login_required"
+    assert parsed.raw_metadata["need_login_subtitle"] is True
+    assert parsed.raw_metadata["transcript_status"] == "placeholder"
+    assert parsed.warnings == [
+        "Bilibili reports subtitle tracks require login; authenticated browser/cookie context is not configured."
+    ]
 
 
 @pytest.mark.asyncio

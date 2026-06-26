@@ -41,7 +41,16 @@ class IngestProcessor:
                 parsed = await adapter.fetch_from_html_path(item.original_url, Path(item.payload_path), pkg.path)  # type: ignore[attr-defined,arg-type]
             else:
                 parsed = await adapter.fetch(item.original_url, pkg.path)  # type: ignore[arg-type]
-            item = self.repo.update(item.id, title=parsed.title, media_type=parsed.media_type, status=ItemStatus.parsed.value)
+            item = self.repo.update(
+                item.id,
+                title=parsed.title,
+                media_type=parsed.media_type,
+                status=ItemStatus.parsed.value,
+                error_message=None,
+                error_type=None,
+                error_retryable=None,
+                error_details=None,
+            )
             self.raw_manager.save_parsed(pkg, parsed)
             item = self.repo.update(item.id, status=ItemStatus.normalized.value)
             raw_hash = pkg.hash()
@@ -78,9 +87,13 @@ class IngestProcessor:
             self.compiler.append_log("ingest", item.id, item.status, f"source={source_path.as_posix()} weknora={result.status}")
             return item
         except Exception as exc:
+            is_adapter_error = isinstance(exc, AdapterError)
+            retryable = is_adapter_error and exc.retryable
+            error_type = getattr(exc, "error_type", exc.__class__.__name__)
+            error_details = getattr(exc, "details", None) or None
             if pkg:
                 try:
-                    self.raw_manager.save_failure(pkg, "process", exc, retryable=isinstance(exc, AdapterError) and exc.retryable)
+                    self.raw_manager.save_failure(pkg, "process", exc, retryable=retryable)
                 except Exception:
                     pass
             if source_path:
@@ -94,4 +107,7 @@ class IngestProcessor:
                 status=ItemStatus.failed.value,
                 weknora_sync_status="failed" if source_path else item.weknora_sync_status,
                 error_message=str(exc),
+                error_type=error_type,
+                error_retryable=retryable,
+                error_details=error_details,
             )

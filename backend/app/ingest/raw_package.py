@@ -91,6 +91,7 @@ class RawPackageManager:
         p = pkg.path / "failure.json"
         if p.exists():
             p = pkg.path / f"failure-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
+        details = getattr(exc, "details", None) or {}
         data = {
             "stage": stage,
             "error_type": getattr(exc, "error_type", exc.__class__.__name__),
@@ -98,8 +99,16 @@ class RawPackageManager:
             "retryable": retryable,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
+        if details:
+            data["details"] = details
         p.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         try:
-            pkg.update_metadata(status="failed", error_message=str(exc))
+            pkg.update_metadata(
+                status="failed",
+                error_type=data["error_type"],
+                error_message=str(exc),
+                retryable=retryable,
+                error_details=details or None,
+            )
         except Exception:
             pass

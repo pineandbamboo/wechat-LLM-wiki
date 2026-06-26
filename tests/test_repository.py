@@ -24,4 +24,16 @@ def test_item_repository_create_update_get_list(isolated_app):
     updated = repo.update(item.id, status=ItemStatus.identified.value, platform="web")
     assert updated.status == ItemStatus.identified.value
     assert repo.get(item.id).platform == "web"
+
+    failed = repo.update(
+        item.id,
+        status=ItemStatus.failed.value,
+        error_message="Needs cookie",
+        error_type="credential_required",
+        error_retryable=True,
+        error_details={"credential_env_vars": ["BILIBILI_COOKIE"]},
+    )
+    assert failed.error_retryable is True
+    assert failed.error_details == {"credential_env_vars": ["BILIBILI_COOKIE"]}
+    assert repo.get(item.id).error_type == "credential_required"
     assert repo.list()[0].id == item.id

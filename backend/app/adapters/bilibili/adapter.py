@@ -11,6 +11,7 @@ import httpx
 
 from app.adapters.base import AdapterError, BaseAdapter
 from app.core.config import settings
+from app.credentials import CookieCredential, CookieCredentialProvider, CredentialError
 from app.models.parsed import AssetRef, ParsedItem
 
 
@@ -132,8 +133,13 @@ def format_compact_timestamp(seconds: float) -> str:
 class BilibiliAdapter(BaseAdapter):
     platform = "bilibili"
 
-    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        transport: httpx.AsyncBaseTransport | None = None,
+        credential_provider: CookieCredentialProvider | None = None,
+    ) -> None:
         self.transport = transport
+        self.credential_provider = credential_provider or CookieCredentialProvider()
 
     def can_handle(self, url: str) -> bool:
         host = urlparse(url).netloc.lower()
@@ -146,10 +152,12 @@ class BilibiliAdapter(BaseAdapter):
         raw_dir.mkdir(parents=True, exist_ok=True)
         (raw_dir / "archive").mkdir(exist_ok=True)
 
+        credential = self.credential_provider.get_cookie(self.platform)
+
         async with httpx.AsyncClient(
             timeout=settings.request_timeout_seconds,
             follow_redirects=True,
-            headers=self._headers(),
+            headers=self._headers(credential),
             transport=self.transport,
         ) as client:
             source_url = await self._resolve_source_url(url, client, raw_dir)
@@ -173,7 +181,7 @@ class BilibiliAdapter(BaseAdapter):
 
             canonical = canonical_video_url(bvid, page_index if current_page else 1)
             meta = self._build_metadata(data, bvid, cid, page_index, pages, current_page)
-            subtitle_result = await self._fetch_subtitle_result(client, raw_dir, meta)
+            subtitle_result = await self._fetch_subtitle_result(client, raw_dir, meta, credential)
             transcript = subtitle_result["transcript"]
             warnings = subtitle_result["warnings"]
 
@@ -189,6 +197,8 @@ class BilibiliAdapter(BaseAdapter):
             "transcript_status": subtitle_result["transcript_status"],
             "selected_subtitle": subtitle_result["selected_subtitle"],
             "need_login_subtitle": subtitle_result["need_login_subtitle"],
+            "credential_status": subtitle_result["credential_status"],
+            "credential": self._credential_metadata(credential),
         }
 
         return ParsedItem(
@@ -293,7 +303,13 @@ class BilibiliAdapter(BaseAdapter):
             )
         return payload
 
-    async def _fetch_subtitle_result(self, client: httpx.AsyncClient, raw_dir: Path, meta: dict) -> dict:
+    async def _fetch_subtitle_result(
+        self,
+        client: httpx.AsyncClient,
+        raw_dir: Path,
+        meta: dict,
+        credential: CookieCredential | None,
+    ) -> dict:
         raw_files = ["archive/bilibili-view.json"]
         warnings: list[str] = []
         tracks: list[dict] = []
@@ -321,13 +337,29 @@ class BilibiliAdapter(BaseAdapter):
 
         if not tracks:
             if need_login_subtitle:
-                warnings = [
-                    "Bilibili reports subtitle tracks require login; authenticated browser/cookie context is not configured."
-                ]
-                subtitle_status = "login_required"
+                if credential:
+                    raise CredentialError(
+                        platform=self.platform,
+                        status="refresh_required",
+                        credential=credential,
+                        message=(
+                            "Bilibili reports subtitle tracks require login; configured cookie did not unlock subtitles. "
+                            "Update the Bilibili cookie and retry."
+                        ),
+                    )
+                else:
+                    raise CredentialError(
+                        platform=self.platform,
+                        status="required",
+                        message=(
+                            "Bilibili reports subtitle tracks require login; set BILIBILI_COOKIE or "
+                            "BILIBILI_COOKIE_FILE and retry."
+                        ),
+                    )
             else:
                 warnings = warnings or ["Bilibili video has no available subtitle track; audio transcription is not enabled."]
                 subtitle_status = "no_subtitle_track"
+                credential_status = "not_required"
             return {
                 "transcript": self._placeholder_transcript(meta),
                 "warnings": warnings,
@@ -337,6 +369,7 @@ class BilibiliAdapter(BaseAdapter):
                 "transcript_status": "placeholder",
                 "selected_subtitle": None,
                 "need_login_subtitle": need_login_subtitle,
+                "credential_status": credential_status,
             }
 
         selected = pick_preferred_subtitle(tracks)
@@ -355,6 +388,7 @@ class BilibiliAdapter(BaseAdapter):
             "transcript_status": "subtitle",
             "selected_subtitle": selected,
             "need_login_subtitle": need_login_subtitle,
+            "credential_status": "used" if credential else "not_required",
         }
 
     async def _fetch_selected_subtitle(
@@ -488,12 +522,26 @@ class BilibiliAdapter(BaseAdapter):
         return {"ok": True, "reason": "ok"}
 
     @staticmethod
-    def _headers() -> dict[str, str]:
-        return {
+    def _headers(credential: CookieCredential | None = None) -> dict[str, str]:
+        headers = {
             "User-Agent": "wechat-to-llm-wiki/0.2 (+personal archival)",
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
             "Referer": "https://www.bilibili.com/",
+        }
+        if credential:
+            headers["Cookie"] = credential.cookie
+        return headers
+
+    @staticmethod
+    def _credential_metadata(credential: CookieCredential | None) -> dict:
+        if not credential:
+            return {"type": "cookie", "present": False}
+        return {
+            "type": "cookie",
+            "present": True,
+            "source": credential.source,
+            "fingerprint": credential.fingerprint,
         }
 
 

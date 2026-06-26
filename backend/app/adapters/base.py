@@ -1,11 +1,20 @@
 from pathlib import Path
+
 from app.models.parsed import ParsedItem
 
 class AdapterError(Exception):
-    def __init__(self, message: str, *, retryable: bool = False, error_type: str = "adapter_error"):
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = False,
+        error_type: str = "adapter_error",
+        details: dict | None = None,
+    ):
         super().__init__(message)
         self.retryable = retryable
         self.error_type = error_type
+        self.details = details or {}
 
 class BaseAdapter:
     platform: str = "unknown"

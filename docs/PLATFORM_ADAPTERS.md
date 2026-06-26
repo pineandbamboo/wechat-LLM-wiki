@@ -46,15 +46,30 @@ MarkItDown HTML converter 不作为默认网页解析器。普通网页继续优
 
 ## 4. Bilibili
 
-MVP：fetch 页面。
+已实现：
+
+- 解析 bvid 和 b23.tv 短链。
+- 通过 Bilibili metadata API 获取标题、UP 主、简介、发布时间、分 P、封面。
+- 通过 player API 发现字幕，优先中文，其次英文。
+- 下载已有字幕并生成 `transcript.md`。
+- 保存 `bilibili-view.json`、player API payload 和字幕 JSON 到 RawPackage `archive/`。
+- 当平台明确返回 `need_login_subtitle=true` 时，使用用户显式配置的 cookie 重试同一 API。
+- 若 cookie 缺失或已失效，返回结构化 `CredentialError`，写入 `failure.json`，等待用户更新 cookie 后重新处理同一 item。
+
+凭证配置：
+
+- `BILIBILI_COOKIE`：直接提供用户自己的 Bilibili Cookie。
+- `BILIBILI_COOKIE_FILE`：从本地文件读取用户自己的 Bilibili Cookie。
+
+禁止：
+
+- 写死 cookie/token。
+- 使用未授权 cookie。
+- 绕过登录、验证码、付费墙或权限限制。
 
 后续增强：
 
-- 解析 bvid。
-- 获取 video metadata。
-- 下载已有字幕。
-- 没有字幕时下载音频并转写。
-- 保存封面图。
+- 没有字幕且不需要登录时下载音频并转写。
 
 ## 5. Xiaohongshu
 

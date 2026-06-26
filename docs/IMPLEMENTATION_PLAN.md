@@ -127,12 +127,15 @@ Status: implemented. Fixture-first parser is the deterministic core; Playwright 
 
 ### P1.2 Bilibili Adapter
 
+Status: implemented. Metadata extraction and subtitle download are implemented through Bilibili APIs; login-gated subtitles use the generic cookie credential flow and fail with retryable `CredentialError` when user credentials are missing or stale.
+
 功能：
 
 - 解析 bvid。
 - 获取页面 metadata。
-- 字幕占位接口。
+- 发现并下载已有字幕。
 - transcript.md 生成。
+- 缺失/失效 cookie 时写结构化 failure，等待用户更新 cookie 后重试。
 
 ### P1.3 File / Document Ingest with MarkItDown
 

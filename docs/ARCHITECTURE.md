@@ -110,6 +110,9 @@ MVP 入口：
 - source_page_path
 - weknora_knowledge_id
 - error_message
+- error_type
+- error_retryable
+- error_details
 - retry_count
 - created_at
 - updated_at

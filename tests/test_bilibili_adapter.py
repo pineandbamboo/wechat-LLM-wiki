@@ -10,9 +10,20 @@ from app.adapters.bilibili.adapter import (
     extract_bvid,
     pick_preferred_subtitle,
 )
+from app.credentials import CookieCredential, CredentialError
 
 
 BILIBILI_URL = "https://www.bilibili.com/video/BV1abc123DEF/?p=2"
+
+
+class StaticCredentialProvider:
+    def __init__(self, cookie: str | None) -> None:
+        self.cookie = cookie
+
+    def get_cookie(self, platform: str) -> CookieCredential | None:
+        if not self.cookie:
+            return None
+        return CookieCredential(platform=platform, cookie=self.cookie, source="TEST_COOKIE")
 
 
 def view_payload() -> dict:
@@ -139,6 +150,8 @@ async def test_fetch_bilibili_metadata_and_subtitle_transcript(tmp_path: Path):
     assert parsed.raw_metadata["cid"] == "222"
     assert parsed.raw_metadata["page_index"] == 2
     assert parsed.raw_metadata["subtitle_status"] == "success"
+    assert parsed.raw_metadata["credential_status"] == "not_required"
+    assert parsed.raw_metadata["credential"] == {"type": "cookie", "present": False}
     assert parsed.raw_metadata["selected_subtitle"]["lan"] == "zh-CN"
     assert parsed.warnings == []
     assert "`01:01` 第二句字幕" in parsed.transcript
@@ -171,6 +184,7 @@ async def test_fetch_bilibili_no_subtitles_keeps_metadata_with_warning(tmp_path:
     assert "暂无可用字幕" in parsed.transcript
     assert parsed.raw_metadata["subtitle_status"] == "no_subtitle_track"
     assert parsed.raw_metadata["need_login_subtitle"] is False
+    assert parsed.raw_metadata["credential_status"] == "not_required"
     assert parsed.raw_metadata["transcript_status"] == "placeholder"
     assert parsed.warnings == ["Bilibili video has no available subtitle track; audio transcription is not enabled."]
 
@@ -190,14 +204,53 @@ async def test_fetch_bilibili_login_required_subtitle_is_not_reported_as_no_trac
 
     adapter = BilibiliAdapter(transport=httpx.MockTransport(handler))
 
-    parsed = await adapter.fetch(BILIBILI_URL, tmp_path)
+    with pytest.raises(CredentialError) as exc:
+        await adapter.fetch(BILIBILI_URL, tmp_path)
 
-    assert parsed.raw_metadata["subtitle_status"] == "login_required"
-    assert parsed.raw_metadata["need_login_subtitle"] is True
-    assert parsed.raw_metadata["transcript_status"] == "placeholder"
-    assert parsed.warnings == [
-        "Bilibili reports subtitle tracks require login; authenticated browser/cookie context is not configured."
-    ]
+    assert exc.value.error_type == "credential_required"
+    assert exc.value.retryable is True
+    assert exc.value.details["platform"] == "bilibili"
+    assert exc.value.details["credential_type"] == "cookie"
+    assert exc.value.details["credential_status"] == "required"
+    assert exc.value.details["credential_env_vars"] == ["BILIBILI_COOKIE", "BILIBILI_COOKIE_FILE"]
+    assert exc.value.details["credential"] == {"present": False}
+    assert "set BILIBILI_COOKIE or BILIBILI_COOKIE_FILE" in str(exc.value)
+    assert (tmp_path / "archive" / "bilibili-player-wbi-v2.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_fetch_bilibili_invalid_cookie_marks_refresh_required(tmp_path: Path):
+    seen_cookies: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        seen_cookies.append(request.headers.get("Cookie"))
+        if "x/web-interface/view" in url:
+            return httpx.Response(200, json=view_payload(), request=request)
+        if "x/player/wbi/v2" in url:
+            payload = subtitle_list_payload()
+            payload["data"]["need_login_subtitle"] = True
+            payload["data"]["subtitle"]["subtitles"] = []
+            return httpx.Response(200, json=payload, request=request)
+        return httpx.Response(404, json={"code": -404, "message": "not found"}, request=request)
+
+    adapter = BilibiliAdapter(
+        transport=httpx.MockTransport(handler),
+        credential_provider=StaticCredentialProvider("SESSDATA=test-session; bili_jct=test-csrf"),
+    )
+
+    with pytest.raises(CredentialError) as exc:
+        await adapter.fetch(BILIBILI_URL, tmp_path)
+
+    assert any(cookie == "SESSDATA=test-session; bili_jct=test-csrf" for cookie in seen_cookies)
+    assert exc.value.error_type == "credential_refresh_required"
+    assert exc.value.retryable is True
+    assert exc.value.details["credential_status"] == "refresh_required"
+    assert exc.value.details["credential"]["present"] is True
+    assert exc.value.details["credential"]["source"] == "TEST_COOKIE"
+    assert "fingerprint" in exc.value.details["credential"]
+    assert "cookie" not in exc.value.details["credential"]
+    assert "configured cookie did not unlock subtitles" in str(exc.value)
 
 
 @pytest.mark.asyncio

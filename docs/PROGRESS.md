@@ -10,6 +10,16 @@ P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 
 
 2026-06-26 追加架构决策：router 层将输入分流为链接、文件、文本。链接继续走现有 URL pipeline 和平台 adapter；文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 做本地文件到 Markdown 的转换。MarkItDown 只作为文件 adapter 内部工具，不直接抓取 URL，不写 Wiki，不替代微信/Bilibili/小红书/抖音等平台 adapter。
 
+## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
+
+2026-06-26 在 main 基础上新建设计分支，**仅改设计文档，不写代码**，供后续 agent 接手：
+
+- `docs/SYNC_LAYER_REDESIGN.md`：把硬编码的 WeKnora 同步重构为可插拔多 sink 发布层（WeKnora / 飞书多维表格 / Obsidian vault / 其它检索引擎），定义 `WikiDocument`、`KnowledgeSink`、`SyncDispatcher`、sync-state 文件、items 表与 frontmatter 去 WeKnora 化、幂等 upsert 与重试。动机来自社区做法（一份内容多下游 sink + Obsidian 兼容 + 飞书归档）。
+- `docs/AI_CAPABILITY_INTERFACES.md`：梳理全管线对 LLM / 视觉(OCR) / 音频转写(ASR) 的需求落点，设计三类可插拔 provider（local-first 默认、远程显式开启、AI 产物分层标注）。ASR 必需于 B 站无字幕/抖音/音视频文件；OCR 必需于小红书图文与扫描 PDF；LLM 必需于摘要/标签/concept 抽取/Reflect。
+- `docs/IMPLEMENTATION_PLAN.md` 新增 P-Sync.1~4 与 P-AI.1~4 阶段；`docs/ARCHITECTURE.md` 的 "WeKnora Sync" 一节泛化为 "Sync / Publish Layer"。
+
+下一步：在该分支评审通过后，按 P-Sync.1 起步实现（先平迁 WeKnora，保证 pytest 等价）。
+
 ## P0 Completed
 
 - FastAPI can start.

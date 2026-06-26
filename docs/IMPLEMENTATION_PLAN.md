@@ -221,6 +221,46 @@ MVP 使用规则；后续接 LLM。
 - 失败重试。
 - 手工修正 metadata。
 
+## P-Sync — 同步层模块化（架构重构，设计见 docs/SYNC_LAYER_REDESIGN.md）
+
+把硬编码的 WeKnora 同步重构为可插拔的多 sink 发布层。
+
+### P-Sync.1 接口与迁移
+
+建 `backend/app/sync/`（base/dispatcher/registry/state），把 WeKnora 平迁为第一个 sink；processor 改接 `SyncDispatcher`；items 表与 source frontmatter 去 WeKnora 化（改为聚合 `sync_status` + sync-state 文件）；附 SQLite migration。验收：现有 pytest 全绿，WeKnora 单 sink 行为不变。
+
+### P-Sync.2 飞书 sink
+
+实现 `feishu_bitable`：tenant_access_token 缓存、多维表格 record upsert 幂等、字段映射。opt-in 集成测试。
+
+### P-Sync.3 重试与 resync
+
+`scripts/resync.py`，按 sink 级失败重投，依赖 `upsert` 幂等。
+
+### P-Sync.4（可选）Obsidian vault sink
+
+写带 tags / 分类目录 / concept 双链的 `.md` 到指定 vault。
+
+## P-AI — AI 能力接口（LLM / 视觉 / ASR，设计见 docs/AI_CAPABILITY_INTERFACES.md）
+
+把 LLM、视觉/OCR、音频转写抽象为与 sink 同构的可插拔 provider，local-first 默认、远程能力显式开启。
+
+### P-AI.1 provider 骨架
+
+建 `backend/app/ai/`，三个 Protocol + registry + 全 `null` 实现；各调用点降级占位。验收：pytest 全绿，行为同现状。
+
+### P-AI.2 ASR
+
+faster-whisper / FunASR，接 B 站无字幕、抖音、音视频文件（吸收原 P4.3）。
+
+### P-AI.3 LLM 增强
+
+摘要、标签、concept/entity 结构化抽取、QUESTIONS 匹配、Reflect（对接 P2.1/P2.2/P2.4）。
+
+### P-AI.4 视觉 / OCR
+
+本地 OCR 接小红书图文与扫描型 PDF；llm_vision / Azure DI 作为显式开启选项。
+
 ## 验收命令
 
 ```bash

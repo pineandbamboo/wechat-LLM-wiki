@@ -183,16 +183,26 @@ Adapter 必须只做“解析与抽取”，不直接写 Wiki，不直接同步 
 
 MVP 中概念/实体提取可以先用规则或空占位，但 source page 必须完整。
 
-### WeKnora Sync
+### Sync / Publish Layer
+
+> 设计重构中。详见 `docs/SYNC_LAYER_REDESIGN.md`。
+
+同步层不再写死 WeKnora，而是把一篇编译好的 source page 发布到任意多个**可插拔下游目标（sink）**：WeKnora、飞书多维表格、Obsidian vault、其它检索引擎等。
 
 职责：
 
-1. 读取 source page Markdown。
-2. 调用 WeKnora manual knowledge API。
-3. 写回同步结果。
-4. 失败可重试。
+1. compiler 产出 `WikiDocument`（只含本地资产，不含外部引擎 ID）。
+2. `SyncDispatcher` 按配置遍历启用的 sink，对每个 sink 做幂等 `upsert`。
+3. 聚合各 sink 结果，写 `knowledge-base/wiki/.sync/<slug>.json` 与 `log.md`。
+4. 单个 sink 失败可重试，不影响其它 sink。
 
-WeKnora 同步不应阻塞 Raw 和 Wiki 本地写入。也就是说，即使 WeKnora 失败，本地 Wiki 仍应成功。
+约束：
+
+- 同步层在 source page 落盘**之后**运行，任何 sink 失败都不回滚本地 Raw/Wiki。
+- 外部引擎内部 ID 只存 sync-state 文件，不写进 source frontmatter。
+- WeKnora 退化为众多 sink 之一，行为与重构前等价。
+
+> 与 AI 能力的关系：sink 输入 `WikiDocument` 中的 summary/tags/concepts 字段由 AI 能力层产出，见 `docs/AI_CAPABILITY_INTERFACES.md`。
 
 ## 3. 状态机
 

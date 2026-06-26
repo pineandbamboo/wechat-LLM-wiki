@@ -130,4 +130,6 @@ docs/                            详细设计文档
 6. `docs/WIKI_SCHEMA.md`
 7. `docs/IMPLEMENTATION_PLAN.md`
 8. `docs/PROGRESS.md`
-9. `prompts/CODEX_MASTER_PROMPT.md`
+9. `docs/SYNC_LAYER_REDESIGN.md`（同步层模块化设计，重构中）
+10. `docs/AI_CAPABILITY_INTERFACES.md`（LLM/视觉/ASR 接口设计，重构中）
+11. `prompts/CODEX_MASTER_PROMPT.md`

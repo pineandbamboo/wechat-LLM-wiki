@@ -92,6 +92,7 @@ backend/app/sync/
 由 compiler 在生成 source page 后构造，作为所有 sink 的统一输入。**只含本地资产信息，不含任何外部引擎 ID。**
 
 ```python
+# 需要 from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class WikiDocument:
     slug: str                 # 稳定标识，等于 source 文件名 stem
@@ -102,7 +103,14 @@ class WikiDocument:
     content_hash: str         # 幂等键来源
     platform: str
     source_url: str | None
+    # --- AI 能力层产出的增强字段（见 AI_CAPABILITY_INTERFACES.md）；
+    #     AI 层未实现或未配置时为空，sink 必须容忍空值 ---
+    summary: str | None = None        # 飞书"摘要"字段、source 摘要的来源
+    tags: list[str] = field(default_factory=list)      # 飞书 tags / Obsidian 分类
+    concepts: list[str] = field(default_factory=list)  # concept 双链来源
 ```
+
+> 注：`summary` / `tags` / `concepts` 由 AI 能力层填充。在 P-Sync 先于 P-AI 落地的情况下它们恒为空，sink 的字段映射必须把空值当合法输入（飞书"摘要"留空、tags 写空数组），不得报错。
 
 ### 3.2 SyncResult / SyncOutcome（sink 与 dispatcher 的输出）
 
@@ -281,6 +289,25 @@ OBSIDIAN_VAULT_DIR=
 - [ ] 确认外部引擎 ID 只出现在 `.sync/<slug>.json`，frontmatter 只有 `sync_status` / `sync_targets`。
 - [ ] 新增 sink 时：只新增 `sinks/<name>.py` + config + registry 注册 + opt-in 测试，**不得**改 processor/状态机。
 - [ ] 所有 sink 失败必须可重试且幂等，单 sink 失败不拖垮整条 ingest，本地 Wiki 永不回滚。
+
+## 11. 测试与验收清单（每阶段）
+
+沿用项目既有测试风格：单测用 fixture，不访问真实外部服务；真实服务调用做成默认 skip、靠环境变量触发的 opt-in 集成测试（参考现有 `WECHAT_LIVE_URL`）。
+
+**P-Sync.1（接口与迁移）必须满足：**
+- 现有 `pytest` 全绿，且 WeKnora 单 sink 行为与重构前逐字节等价（同样的 source page → 同样的请求 payload）。
+- 新增 `tests/test_sync_dispatcher.py`：
+  - 未配置任何 sink → 全部 `skipped`，item 终态 `synced`。
+  - 一个 fake sink 成功、一个 fake sink 抛异常 → outcome `partial`，item 仍 `synced`，失败 sink 在 sync-state 记 `failed + retryable`。
+  - 同一 `content_hash` 二次 publish → 已存在记录返回 `unchanged`，不产生重复 external_id。
+- 新增 `tests/test_sync_state.py`：`.sync/<slug>.json` 读写、external_id 不出现在 source frontmatter（断言 frontmatter 只有 `sync_status` / `sync_targets`）。
+- migration：在临时 SQLite 上跑迁移脚本，断言旧 `weknora_*` 行可读、新 `sync_status` 列可写。
+
+**P-Sync.2（飞书 sink）：**
+- 单测用 mock HTTP，覆盖 create / update(命中 record_id) / unchanged / token 失效(retryable) / 429(retryable) / 字段不匹配(not retryable)。
+- opt-in 集成测试 `FEISHU_LIVE=1`，对真实多维表格做一次 upsert 再重复一次，断言第二次为 `unchanged` 且表内只有一行。
+
+**P-Sync.3（resync）：** 构造一个 `failed` 的 sync-state，跑 `scripts/resync.py --all-failed`，断言只重投失败 sink 且成功后状态翻为 `success`。
 
 ## 11. 关联文档
 

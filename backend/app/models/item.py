@@ -68,6 +68,9 @@ class Item(BaseModel):
     weknora_sync_status: str | None = None
     weknora_knowledge_id: str | None = None
     error_message: str | None = None
+    error_type: str | None = None
+    error_retryable: bool | None = None
+    error_details: dict | None = None
     retry_count: int = 0
     created_at: datetime
     updated_at: datetime

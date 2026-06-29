@@ -1,9 +1,11 @@
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 import yaml
 
+from app.credentials import CredentialError
 from app.ingest.processor import IngestProcessor
 from app.models.item import ItemStatus
 from app.models.parsed import ParsedItem
@@ -42,6 +44,15 @@ class FakeHashAdapter:
             text="Body",
             markdown=f"# {self.title}\n\n## Content\n\nBody\n",
             raw_metadata={"content_hash": self.content_hash},
+        )
+
+
+class CredentialFailingAdapter:
+    async def fetch(self, url: str, raw_dir: Path) -> ParsedItem:
+        raise CredentialError(
+            platform="bilibili",
+            status="required",
+            message="Bilibili reports subtitle tracks require login; set BILIBILI_COOKIE or BILIBILI_COOKIE_FILE and retry.",
         )
 
 
@@ -102,6 +113,44 @@ async def test_ingest_detects_duplicate_by_content_hash(isolated_app):
     assert second_result.weknora_sync_status == "skipped"
     log = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
     assert f" | duplicate_detected | {second.id} | duplicate | " in log
+
+
+@pytest.mark.asyncio
+async def test_ingest_persists_retryable_credential_failure_details(isolated_app):
+    repo = ItemRepository()
+    item = repo.create(
+        "https://www.bilibili.com/video/BV1abc123DEF/",
+        text=None,
+        note=None,
+        tags=["bilibili"],
+        source_hint="bilibili",
+    )
+    processor = IngestProcessor(repo)
+    processor.adapters.get = lambda platform: CredentialFailingAdapter()
+
+    result = await processor.process(item.id)
+
+    assert result.status == ItemStatus.failed.value
+    assert result.raw_path
+    assert "BILIBILI_COOKIE" in (result.error_message or "")
+    assert result.error_type == "credential_required"
+    assert result.error_retryable is True
+    assert result.error_details is not None
+    assert result.error_details["credential_status"] == "required"
+    assert result.error_details["credential_env_vars"] == ["BILIBILI_COOKIE", "BILIBILI_COOKIE_FILE"]
+
+    raw_path = Path(result.raw_path)
+    failure = json.loads((raw_path / "failure.json").read_text(encoding="utf-8"))
+    assert failure["error_type"] == "credential_required"
+    assert failure["retryable"] is True
+    assert failure["details"]["credential_status"] == "required"
+    assert failure["details"]["credential_env_vars"] == ["BILIBILI_COOKIE", "BILIBILI_COOKIE_FILE"]
+
+    metadata = json.loads((raw_path / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["status"] == "failed"
+    assert metadata["error_type"] == "credential_required"
+    assert metadata["retryable"] is True
+    assert metadata["error_details"]["credential_status"] == "required"
 
 
 @pytest.mark.asyncio

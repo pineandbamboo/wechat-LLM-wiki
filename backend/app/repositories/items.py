@@ -12,6 +12,10 @@ def _now() -> str:
 def _row_to_item(row) -> Item:
     data = dict(row)
     data["tags"] = json.loads(data.pop("tags_json") or "[]")
+    error_details_json = data.pop("error_details_json", None)
+    data["error_details"] = json.loads(error_details_json) if error_details_json else None
+    if data.get("error_retryable") is not None:
+        data["error_retryable"] = bool(data["error_retryable"])
     return Item(**data)
 
 
@@ -63,6 +67,11 @@ class ItemRepository:
     def update(self, item_id: str, **fields) -> Item:
         if not fields:
             return self.get(item_id)
+        if "error_details" in fields:
+            details = fields.pop("error_details")
+            fields["error_details_json"] = json.dumps(details, ensure_ascii=False) if details else None
+        if "error_retryable" in fields and fields["error_retryable"] is not None:
+            fields["error_retryable"] = 1 if fields["error_retryable"] else 0
         fields["updated_at"] = _now()
         assignments = ", ".join(f"{k} = ?" for k in fields)
         values = list(fields.values()) + [item_id]

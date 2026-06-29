@@ -4,9 +4,9 @@ Last updated: 2026-06-26
 
 ## Current Phase
 
-**Phase: P1.1 completed with multi-strategy fallback / P0 completed.**
+**Phase: P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
-P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback；项目后续可继续处理 Bilibili 元数据/字幕等平台能力。
+P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成和 cookie-gated subtitle 的结构化重试错误。
 
 2026-06-26 追加架构决策：router 层将输入分流为链接、文件、文本。链接继续走现有 URL pipeline 和平台 adapter；文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 做本地文件到 Markdown 的转换。MarkItDown 只作为文件 adapter 内部工具，不直接抓取 URL，不写 Wiki，不替代微信/Bilibili/小红书/抖音等平台 adapter。
 
@@ -113,12 +113,29 @@ This is intentional and aligned with project rules:
 - Do not do high-risk scraping.
 - Do not crawl account history or search WeChat.
 
+## P1.2 Bilibili Adapter
+
+Implemented:
+
+- `bilibili.com` and `b23.tv` URLs resolve to canonical BVID URLs.
+- The adapter stores video metadata from Bilibili APIs, including title, UP 主, description, cover, publish date, duration, CID, AID, and page metadata.
+- Existing subtitle tracks are discovered through player APIs, with Chinese preferred before English.
+- Subtitle JSON is archived and converted to `transcript.md`.
+- Raw metadata records subtitle status, selected subtitle, raw files, content hash, and credential usage state.
+- Cookie credentials are loaded through the generic `CookieCredentialProvider` from `BILIBILI_COOKIE` or `BILIBILI_COOKIE_FILE`.
+- When Bilibili returns `need_login_subtitle=true`, missing cookies fail with retryable `credential_required`; configured but insufficient cookies fail with retryable `credential_refresh_required`.
+- `failure.json` and item fields expose machine-readable credential details without storing raw cookie values.
+- Verified on 2026-06-26 against:
+  - `https://b23.tv/9pMdBEa`
+  - `https://m.bilibili.com/video/BV1mZjm6dEEG?...`
+  - Anonymous requests correctly return `credential_required` instead of being treated as videos with no subtitle track.
+
 ## Recommended Next Session
 
 Suggested task:
 
 ```text
-Implement File / Document ingest with MarkItDown for PDF first, or implement Bilibili metadata/subtitle adapter enhancement.
+Implement File / Document ingest with MarkItDown for PDF first, or add authenticated-cookie UX for retrying credential-required platform ingests.
 Keep URL ingest on the existing platform adapter pipeline, and avoid letting MarkItDown fetch external URLs directly.
 ```
 
@@ -128,7 +145,7 @@ Recommended scope:
 - FileClassifier and MarkItDownDocumentAdapter.
 - PDF local file + PDF URL minimal loop through RawPackage, source page, WeKnora sync.
 - Bilibili metadata extraction.
-- Subtitle discovery and transcript placeholder handling.
+- Authenticated-cookie UX for platform credential update and item retry.
 - Keep live platform tests opt-in.
 
 ## Not Started Yet
@@ -136,7 +153,7 @@ Recommended scope:
 - Real WeChat entry/webhook.
 - Real WeChat login/session handling.
 - File/document ingest with MarkItDown.
-- Bilibili subtitle extraction/transcription.
+- Bilibili audio transcription for videos without subtitle tracks.
 - Xiaohongshu/Douyin rich parsing.
 - Concept/entity LLM extraction.
 - Deduplication and retry queue.

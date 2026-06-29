@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-06-26
+Last updated: 2026-06-29
 
 ## Current Phase
 
@@ -129,6 +129,10 @@ Implemented:
   - `https://b23.tv/9pMdBEa`
   - `https://m.bilibili.com/video/BV1mZjm6dEEG?...`
   - Anonymous requests correctly return `credential_required` instead of being treated as videos with no subtitle track.
+- Verified on 2026-06-29 with user-provided `BILIBILI_COOKIE_FILE`:
+  - `https://b23.tv/9pMdBEa`: `subtitle_status=success`, `credential_status=used`, Chinese AI subtitle selected, transcript generated.
+  - `https://m.bilibili.com/video/BV1mZjm6dEEG?...`: `subtitle_status=success`, `credential_status=used`, Chinese AI subtitle selected, transcript generated.
+  - Full temporary ingest pipeline succeeded for both links: item status `synced`, RawPackage contained `transcript.md`, source pages were generated, WeKnora was skipped because the test environment was unconfigured.
 
 ## Recommended Next Session
 

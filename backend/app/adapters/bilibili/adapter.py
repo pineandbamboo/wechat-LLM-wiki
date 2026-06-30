@@ -18,6 +18,8 @@ from app.models.parsed import AssetRef, ParsedItem
 BILIBILI_VIEW_API = "https://api.bilibili.com/x/web-interface/view"
 BILIBILI_PLAYER_WBI_API = "https://api.bilibili.com/x/player/wbi/v2"
 BILIBILI_PLAYER_V2_API = "https://api.bilibili.com/x/player/v2"
+TRUSTED_BILIBILI_API_HOSTS = {"api.bilibili.com"}
+TRUSTED_SUBTITLE_HOSTS = {"subtitle.hdslb.com", "aisubtitle.hdslb.com"}
 
 
 def extract_bvid(url: str) -> str | None:
@@ -157,7 +159,7 @@ class BilibiliAdapter(BaseAdapter):
         async with httpx.AsyncClient(
             timeout=settings.request_timeout_seconds,
             follow_redirects=True,
-            headers=self._headers(credential),
+            headers=self._headers(),
             transport=self.transport,
         ) as client:
             source_url = await self._resolve_source_url(url, client, raw_dir)
@@ -170,6 +172,7 @@ class BilibiliAdapter(BaseAdapter):
                 BILIBILI_VIEW_API,
                 {"bvid": bvid},
                 raw_dir / "archive" / "bilibili-view.json",
+                credential=credential,
             )
             data = view_payload.get("data") or {}
             page_index = extract_page_index(source_url)
@@ -286,11 +289,26 @@ class BilibiliAdapter(BaseAdapter):
         endpoint: str,
         params: dict[str, str],
         save_path: Path,
+        credential: CookieCredential | None = None,
     ) -> dict:
         try:
-            response = await client.get(endpoint, params=params)
+            response = await client.get(
+                endpoint,
+                params=params,
+                headers=self._headers(credential if _is_trusted_bilibili_api_url(endpoint) else None),
+                follow_redirects=False,
+            )
+            if response.is_redirect:
+                raise AdapterError(
+                    "Bilibili API returned an unexpected redirect",
+                    retryable=True,
+                    error_type="bilibili_api_redirect",
+                    details={"endpoint": endpoint, "location": response.headers.get("location")},
+                )
             response.raise_for_status()
             payload = response.json()
+        except AdapterError:
+            raise
         except Exception as exc:
             raise AdapterError(f"Failed to fetch Bilibili API: {exc}", retryable=True, error_type="bilibili_fetch_failed") from exc
 
@@ -315,14 +333,17 @@ class BilibiliAdapter(BaseAdapter):
         tracks: list[dict] = []
         chapters: list[dict] = []
         need_login_subtitle = False
+        requests = self._subtitle_requests(meta)
+        failures: list[dict] = []
 
-        for request in self._subtitle_requests(meta):
+        for request in requests:
             try:
                 payload = await self._fetch_bilibili_json(
                     client,
                     request["endpoint"],
                     request["params"],
                     raw_dir / "archive" / request["filename"],
+                    credential=credential,
                 )
                 raw_files.append(f"archive/{request['filename']}")
                 data = payload.get("data") or {}
@@ -331,11 +352,29 @@ class BilibiliAdapter(BaseAdapter):
                 tracks = self.map_subtitle_tracks(data.get("subtitle", {}).get("subtitles") or [], request["source"])
                 break
             except AdapterError as exc:
+                failures.append(
+                    {
+                        "source": request["source"],
+                        "error_type": exc.error_type,
+                        "retryable": exc.retryable,
+                        "message": str(exc),
+                    }
+                )
                 if request["source"] == "player-v2":
                     warnings.append(f"Bilibili subtitle list fetch failed: {exc}")
                 continue
 
         if not tracks:
+            if failures and len(failures) == len(requests):
+                raise AdapterError(
+                    "Bilibili subtitle list fetch failed for all known API endpoints",
+                    retryable=any(bool(item["retryable"]) for item in failures),
+                    error_type="subtitle_list_fetch_failed",
+                    details={
+                        "failed_requests": [str(item["source"]) for item in failures],
+                        "failures": failures,
+                    },
+                )
             if need_login_subtitle:
                 if credential:
                     raise CredentialError(
@@ -398,10 +437,30 @@ class BilibiliAdapter(BaseAdapter):
         selected: dict,
         raw_files: list[str],
     ) -> list[dict]:
+        subtitle_url = str(selected.get("subtitle_url") or "")
+        parsed_url = urlparse(subtitle_url)
+        subtitle_host = parsed_url.netloc.lower()
+        if subtitle_host not in TRUSTED_SUBTITLE_HOSTS:
+            raise AdapterError(
+                "Bilibili subtitle URL host is not trusted",
+                retryable=False,
+                error_type="untrusted_subtitle_url",
+                details={"subtitle_url": subtitle_url, "subtitle_host": subtitle_host},
+            )
+
         try:
-            response = await client.get(selected["subtitle_url"])
+            response = await client.get(subtitle_url, headers=self._headers(), follow_redirects=False)
+            if response.is_redirect:
+                raise AdapterError(
+                    "Bilibili subtitle body returned an unexpected redirect",
+                    retryable=True,
+                    error_type="subtitle_fetch_redirect",
+                    details={"subtitle_url": subtitle_url, "location": response.headers.get("location")},
+                )
             response.raise_for_status()
             payload = response.json()
+        except AdapterError:
+            raise
         except Exception as exc:
             raise AdapterError(f"Failed to fetch Bilibili subtitle body: {exc}", retryable=True, error_type="subtitle_fetch_failed") from exc
 
@@ -587,6 +646,10 @@ def _is_retryable_bilibili_code(code: object) -> bool:
         return int(code) < 0
     except Exception:
         return False
+
+
+def _is_trusted_bilibili_api_url(url: str) -> bool:
+    return urlparse(url).netloc.lower() in TRUSTED_BILIBILI_API_HOSTS
 
 
 def _safe_filename(value: str) -> str:

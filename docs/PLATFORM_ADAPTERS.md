@@ -60,6 +60,10 @@ MarkItDown HTML converter 不作为默认网页解析器。普通网页继续优
 
 - `BILIBILI_COOKIE`：直接提供用户自己的 Bilibili Cookie。
 - `BILIBILI_COOKIE_FILE`：从本地文件读取用户自己的 Bilibili Cookie。
+- 未设置上述变量时，会尝试读取 `~/.config/wechat-LLM-wiki/secrets/bilibili.cookie`。
+- 推荐使用本地文件并设置 `chmod 600`；不要把真实 cookie 写入仓库、Raw/Wiki/Outputs 或提交的 `.env`。
+- Cookie 只会随 Bilibili API 请求发送，不会发送给 `b23.tv` 短链解析或字幕 CDN 下载。
+- 如果显式配置的 cookie 文件不存在、不可读或为空，adapter 会返回结构化 `CredentialError`，用户更新文件后可重试同一 item。
 
 禁止：
 

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from app.credentials import CookieCredential, CookieCredentialProvider, CredentialError, cookie_env_vars
 
 
@@ -26,6 +28,62 @@ def test_cookie_credential_provider_reads_cookie_file(tmp_path: Path):
     assert credential is not None
     assert credential.cookie == "SESSDATA=file-session"
     assert credential.source == "BILIBILI_COOKIE_FILE"
+
+
+def test_cookie_credential_provider_reads_dotenv_file(tmp_path: Path):
+    cookie_file = tmp_path / "bilibili.cookie"
+    cookie_file.write_text("SESSDATA=dotenv-session\n", encoding="utf-8")
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"BILIBILI_COOKIE_FILE={cookie_file.as_posix()}\n", encoding="utf-8")
+    provider = CookieCredentialProvider({}, env_file=env_file)
+
+    credential = provider.get_cookie("bilibili")
+
+    assert credential is not None
+    assert credential.cookie == "SESSDATA=dotenv-session"
+    assert credential.source == "BILIBILI_COOKIE_FILE"
+
+
+def test_cookie_credential_provider_reads_default_secret_file(tmp_path: Path):
+    cookie_file = tmp_path / "bilibili.cookie"
+    cookie_file.write_text("SESSDATA=default-session\n", encoding="utf-8")
+    provider = CookieCredentialProvider({}, default_secret_dir=tmp_path)
+
+    credential = provider.get_cookie("bilibili")
+
+    assert credential is not None
+    assert credential.cookie == "SESSDATA=default-session"
+    assert credential.source == "DEFAULT_COOKIE_FILE"
+
+
+def test_cookie_credential_provider_raises_for_configured_missing_cookie_file(tmp_path: Path):
+    missing = tmp_path / "missing.cookie"
+    provider = CookieCredentialProvider({"BILIBILI_COOKIE_FILE": missing.as_posix()})
+
+    with pytest.raises(CredentialError) as exc:
+        provider.get_cookie("bilibili")
+
+    assert exc.value.error_type == "credential_file_not_found"
+    assert exc.value.retryable is True
+    assert exc.value.details["credential_status"] == "file_not_found"
+    assert exc.value.details["credential_source"] == "BILIBILI_COOKIE_FILE"
+    assert exc.value.details["credential_file"] == missing.as_posix()
+    assert "cookie" not in exc.value.details["credential"]
+
+
+def test_cookie_credential_provider_raises_for_empty_cookie_file(tmp_path: Path):
+    cookie_file = tmp_path / "empty.cookie"
+    cookie_file.write_text("\n", encoding="utf-8")
+    provider = CookieCredentialProvider({"BILIBILI_COOKIE_FILE": cookie_file.as_posix()})
+
+    with pytest.raises(CredentialError) as exc:
+        provider.get_cookie("bilibili")
+
+    assert exc.value.error_type == "credential_empty"
+    assert exc.value.retryable is True
+    assert exc.value.details["credential_status"] == "empty"
+    assert exc.value.details["credential_source"] == "BILIBILI_COOKIE_FILE"
+    assert exc.value.details["credential_file"] == cookie_file.as_posix()
 
 
 def test_cookie_credential_provider_normalizes_platform_env_names():

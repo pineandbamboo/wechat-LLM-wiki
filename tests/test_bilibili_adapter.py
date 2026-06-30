@@ -254,6 +254,100 @@ async def test_fetch_bilibili_invalid_cookie_marks_refresh_required(tmp_path: Pa
 
 
 @pytest.mark.asyncio
+async def test_fetch_bilibili_scopes_cookie_to_api_requests(tmp_path: Path):
+    seen: list[tuple[str, str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.host or "", request.url.path, request.headers.get("Cookie")))
+        url = str(request.url)
+        if request.url.host == "b23.tv":
+            return httpx.Response(
+                302,
+                headers={"Location": "https://www.bilibili.com/video/BV1abc123DEF/?p=2"},
+                request=request,
+            )
+        if request.url.host == "www.bilibili.com":
+            return httpx.Response(200, text="", request=request)
+        if "x/web-interface/view" in url:
+            return httpx.Response(200, json=view_payload(), request=request)
+        if "x/player/wbi/v2" in url:
+            return httpx.Response(200, json=subtitle_list_payload(), request=request)
+        if "subtitle.hdslb.com/zh.json" in url:
+            return httpx.Response(200, json=subtitle_body_payload(), request=request)
+        return httpx.Response(404, json={"code": -404, "message": "not found"}, request=request)
+
+    adapter = BilibiliAdapter(
+        transport=httpx.MockTransport(handler),
+        credential_provider=StaticCredentialProvider("SESSDATA=test-session; bili_jct=test-csrf"),
+    )
+
+    parsed = await adapter.fetch("https://b23.tv/test-short-link", tmp_path)
+
+    assert parsed.raw_metadata["subtitle_status"] == "success"
+    assert any(
+        host == "api.bilibili.com" and cookie == "SESSDATA=test-session; bili_jct=test-csrf"
+        for host, _path, cookie in seen
+    )
+    assert all(cookie is None for host, _path, cookie in seen if host in {"b23.tv", "www.bilibili.com", "subtitle.hdslb.com"})
+
+
+@pytest.mark.asyncio
+async def test_fetch_bilibili_rejects_untrusted_subtitle_host_without_requesting_it(tmp_path: Path):
+    seen_hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_hosts.append(request.url.host or "")
+        url = str(request.url)
+        if "x/web-interface/view" in url:
+            return httpx.Response(200, json=view_payload(), request=request)
+        if "x/player/wbi/v2" in url:
+            payload = subtitle_list_payload()
+            payload["data"]["subtitle"]["subtitles"] = [
+                {
+                    "id": 1,
+                    "lan": "zh-CN",
+                    "lan_doc": "中文（自动生成）",
+                    "subtitle_url": "https://evil.example/zh.json",
+                }
+            ]
+            return httpx.Response(200, json=payload, request=request)
+        if request.url.host == "evil.example":
+            return httpx.Response(200, json=subtitle_body_payload(), request=request)
+        return httpx.Response(404, json={"code": -404, "message": "not found"}, request=request)
+
+    adapter = BilibiliAdapter(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(AdapterError) as exc:
+        await adapter.fetch(BILIBILI_URL, tmp_path)
+
+    assert exc.value.error_type == "untrusted_subtitle_url"
+    assert exc.value.retryable is False
+    assert exc.value.details["subtitle_host"] == "evil.example"
+    assert "evil.example" not in seen_hosts
+
+
+@pytest.mark.asyncio
+async def test_fetch_bilibili_subtitle_discovery_failures_are_retryable(tmp_path: Path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "x/web-interface/view" in url:
+            return httpx.Response(200, json=view_payload(), request=request)
+        if "x/player" in url:
+            return httpx.Response(200, json={"code": -412, "message": "请求被拦截"}, request=request)
+        return httpx.Response(404, json={"code": -404, "message": "not found"}, request=request)
+
+    adapter = BilibiliAdapter(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(AdapterError) as exc:
+        await adapter.fetch(BILIBILI_URL, tmp_path)
+
+    assert exc.value.error_type == "subtitle_list_fetch_failed"
+    assert exc.value.retryable is True
+    assert exc.value.details["failed_requests"] == ["player-wbi-v2", "player-v2"]
+    assert "Bilibili subtitle list fetch failed" in str(exc.value)
+
+
+@pytest.mark.asyncio
 async def test_fetch_bilibili_view_api_failure_is_structured(tmp_path: Path):
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"code": -400, "message": "请求错误"}, request=request)

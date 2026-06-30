@@ -123,6 +123,9 @@ Implemented:
 - Subtitle JSON is archived and converted to `transcript.md`.
 - Raw metadata records subtitle status, selected subtitle, raw files, content hash, and credential usage state.
 - Cookie credentials are loaded through the generic `CookieCredentialProvider` from `BILIBILI_COOKIE` or `BILIBILI_COOKIE_FILE`.
+- Cookie credentials also support the local default file `~/.config/wechat-LLM-wiki/secrets/bilibili.cookie`; configured missing, unreadable, or empty cookie files fail with structured retryable credential errors.
+- Cookie headers are scoped to trusted Bilibili API requests only; b23 short-link resolution and subtitle CDN body downloads do not receive user cookies.
+- Subtitle URLs are restricted to known Bilibili subtitle hosts, and all subtitle discovery API failures now fail as retryable `subtitle_list_fetch_failed` instead of being mistaken for videos with no subtitle track.
 - When Bilibili returns `need_login_subtitle=true`, missing cookies fail with retryable `credential_required`; configured but insufficient cookies fail with retryable `credential_refresh_required`.
 - `failure.json` and item fields expose machine-readable credential details without storing raw cookie values.
 - Verified on 2026-06-26 against:

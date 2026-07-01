@@ -6,6 +6,8 @@ graph-excluded: true
 
 ## Recent Sources
 
+- [[test|test]]
+
 - [[llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang|LLM Wiki 搭建教程 - 飞书云文档]]
 
 - [[ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi|本体图谱与知识图谱概念辨析]]

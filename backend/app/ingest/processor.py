@@ -1,7 +1,12 @@
+import shutil
 from pathlib import Path
 from app.adapters.base import AdapterError
 from app.adapters.factory import AdapterFactory
+from app.core.config import settings
 from app.ingest.classifier import PlatformClassifier
+from app.ingest.file_classifier import FileClassification, FileClassifier
+from app.ingest.file_downloader import HttpFileDownloader
+from app.ingest.input_router import InputKind, InputRouter
 from app.ingest.raw_package import RawPackageManager
 from app.models.item import ItemStatus, Platform
 from app.repositories.items import ItemRepository
@@ -17,6 +22,9 @@ class IngestProcessor:
         adapters: AdapterFactory | None = None,
         compiler: WikiCompiler | None = None,
         sync: WeKnoraSyncService | None = None,
+        input_router: InputRouter | None = None,
+        file_classifier: FileClassifier | None = None,
+        file_downloader: HttpFileDownloader | None = None,
     ) -> None:
         self.repo = repo
         self.classifier = classifier or PlatformClassifier()
@@ -24,20 +32,34 @@ class IngestProcessor:
         self.adapters = adapters or AdapterFactory()
         self.compiler = compiler or WikiCompiler()
         self.sync = sync or WeKnoraSyncService()
+        self.input_router = input_router or InputRouter()
+        self.file_classifier = file_classifier or FileClassifier()
+        self.file_downloader = file_downloader or HttpFileDownloader()
 
     async def process(self, item_id: str):
         item = self.repo.get(item_id)
         pkg = None
         source_path = None
         try:
-            platform = self.classifier.classify(item.original_url, item.source_hint)
+            route = self.input_router.route(item)
+            platform = self._classify_route(item, route.kind)
             item = self.repo.update(item.id, platform=platform.value, status=ItemStatus.identified.value)
             if platform in {Platform.note, Platform.personal}:
                 raise NotImplementedError("Text/personal ingest is TODO")
             pkg = self.raw_manager.create(item, platform)
             item = self.repo.update(item.id, raw_path=pkg.path.as_posix(), status=ItemStatus.archived.value)
             adapter = self.adapters.get(platform)
-            if platform == Platform.wechat_article and item.payload_path:
+
+            if route.kind == InputKind.file:
+                file_path, classification = self._archive_local_file(item.payload_path, pkg.path)
+                self._record_file_metadata(pkg.path, file_path, classification, source_kind="local_file")
+                parsed = await adapter.convert_local(file_path, pkg.path)  # type: ignore[attr-defined]
+            elif route.kind == InputKind.url and platform in {Platform.pdf, Platform.document}:
+                file_path = await self.file_downloader.download(item.original_url, pkg.path)  # type: ignore[arg-type]
+                classification = self.file_classifier.classify_path(file_path)
+                self._record_file_metadata(pkg.path, file_path, classification, source_kind="url_download")
+                parsed = await adapter.convert_local(file_path, pkg.path, source_url=item.original_url)  # type: ignore[attr-defined,arg-type]
+            elif platform == Platform.wechat_article and item.payload_path:
                 parsed = await adapter.fetch_from_html_path(item.original_url, Path(item.payload_path), pkg.path)  # type: ignore[attr-defined,arg-type]
             else:
                 parsed = await adapter.fetch(item.original_url, pkg.path)  # type: ignore[arg-type]
@@ -111,3 +133,66 @@ class IngestProcessor:
                 error_retryable=retryable,
                 error_details=error_details,
             )
+
+    def _classify_route(self, item, kind: InputKind) -> Platform:
+        if kind == InputKind.file:
+            return self.file_classifier.classify_path(Path(item.payload_path)).platform  # type: ignore[arg-type]
+        if kind == InputKind.url:
+            return self.classifier.classify(item.original_url, item.source_hint)
+        return self.classifier.classify(None, item.source_hint)
+
+    def _archive_local_file(self, payload_path: str | None, raw_dir: Path) -> tuple[Path, FileClassification]:
+        if not payload_path:
+            raise AdapterError(
+                "payload_path is required for local file ingest.",
+                retryable=False,
+                error_type="missing_payload_path",
+            )
+        source = Path(payload_path).expanduser()
+        if not source.exists() or not source.is_file():
+            raise AdapterError(
+                f"Local file does not exist: {source}",
+                retryable=False,
+                error_type="local_file_missing",
+            )
+        source_size = source.stat().st_size
+        if source_size > settings.document_max_file_size_bytes:
+            raise AdapterError(
+                (
+                    f"Local file size {source_size} bytes exceeds configured maximum "
+                    f"{settings.document_max_file_size_bytes} bytes."
+                ),
+                retryable=False,
+                error_type="document_file_too_large",
+            )
+        classification = self.file_classifier.classify_path(source)
+        target = raw_dir / "archive" / source.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        return target, classification
+
+    def _record_file_metadata(
+        self,
+        raw_dir: Path,
+        file_path: Path,
+        classification: FileClassification,
+        *,
+        source_kind: str,
+    ) -> None:
+        pkg_metadata = raw_dir / "metadata.json"
+        if not pkg_metadata.exists():
+            return
+        import json
+
+        data = json.loads(pkg_metadata.read_text(encoding="utf-8"))
+        data.update(
+            {
+                "source_kind": source_kind,
+                "original_file_name": file_path.name,
+                "stored_file_path": file_path.as_posix(),
+                "media_type": classification.media_type.value,
+                "mime_type": classification.mime_type,
+                "file_size_bytes": file_path.stat().st_size,
+            }
+        )
+        pkg_metadata.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

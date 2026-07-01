@@ -26,3 +26,25 @@ def test_root_ingest_and_get_item_routes(isolated_app):
         fetched = client.get(f"/items/{data['id']}")
         assert fetched.status_code == 200
         assert fetched.json()["id"] == data["id"]
+
+
+def test_payload_path_only_item_is_accepted_for_file_ingest(isolated_app, tmp_path):
+    payload = tmp_path / "report.pdf"
+    payload.write_bytes(b"%PDF-1.7\nfixture")
+
+    with TestClient(app) as client:
+        created = client.post(
+            "/items",
+            json={
+                "payload_path": payload.as_posix(),
+                "note": "local report",
+                "tags": ["pdf"],
+                "process_now": False,
+            },
+        )
+
+    assert created.status_code == 200
+    data = created.json()
+    assert data["status"] == "received"
+    assert data["payload_path"] == payload.as_posix()
+    assert data["original_url"] is None

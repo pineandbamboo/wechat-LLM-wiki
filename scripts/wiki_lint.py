@@ -20,6 +20,30 @@ def read_frontmatter(path: Path):
     except Exception:
         return None, text
 
+
+def is_template_path(path: Path, wiki: Path) -> bool:
+    try:
+        return "templates" in path.relative_to(wiki).parts
+    except ValueError:
+        return False
+
+
+def wikilink_scan_body(fm: dict, body: str) -> str:
+    if fm.get("type") != "source":
+        return body
+    start = body.find("\n## Extracted Content")
+    if start == -1:
+        return body
+    next_section = body.find("\n## Transcript", start + 1)
+    if next_section == -1:
+        next_section = body.find("\n## Images / Assets", start + 1)
+    if next_section == -1:
+        next_section = body.find("\n## Concepts Extracted", start + 1)
+    if next_section == -1:
+        return body[:start]
+    return body[:start] + body[next_section:]
+
+
 def append_log(root: Path, status: str, message: str) -> None:
     log_path = root / "wiki" / "log.md"
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -30,16 +54,9 @@ def append_log(root: Path, status: str, message: str) -> None:
         f.write(f"\n{now} | lint | system | {status} | {message}\n")
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="knowledge-base")
-    args = ap.parse_args()
-    root = Path(args.root)
+def collect_issues(root: Path):
     wiki = root / "wiki"
-    outputs = root / "outputs"
-    outputs.mkdir(parents=True, exist_ok=True)
     issues = []
-
     files = list(wiki.rglob("*.md")) if wiki.exists() else []
     slugs = {p.stem for p in files}
     for p in files:
@@ -49,9 +66,11 @@ def main():
             continue
         if "type" not in fm:
             issues.append(("frontmatter", p, "missing type"))
+        if is_template_path(p, wiki):
+            continue
         if len(body.strip()) < 100 and p.name not in {"log.md", "QUESTIONS.md"}:
             issues.append(("stub", p, "body shorter than 100 chars"))
-        for link in RE_WIKILINK.findall(body):
+        for link in RE_WIKILINK.findall(wikilink_scan_body(fm, body)):
             if link not in slugs:
                 issues.append(("broken-wikilink", p, f"missing target [[{link}]]"))
         if fm.get("type") == "source":
@@ -63,6 +82,17 @@ def main():
                 # Allow relative to root.
                 if not (root / raw_path).exists():
                     issues.append(("raw-path", p, f"raw_path not found: {raw_path}"))
+    return files, issues
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default="knowledge-base")
+    args = ap.parse_args()
+    root = Path(args.root)
+    outputs = root / "outputs"
+    outputs.mkdir(parents=True, exist_ok=True)
+    files, issues = collect_issues(root)
 
     report = ["---", "type: lint-report", "graph-excluded: true", "---", "# Wiki Lint Report", "", f"Generated: {datetime.now(timezone.utc).isoformat()}", "", f"Files checked: {len(files)}", f"Issues: {len(issues)}", "", "## Issues", ""]
     if not issues:

@@ -11,6 +11,7 @@ class Platform(StrEnum):
     douyin = "douyin"
     web = "web"
     pdf = "pdf"
+    document = "document"
     note = "note"
     personal = "personal"
     unknown = "unknown"
@@ -20,6 +21,7 @@ class MediaType(StrEnum):
     video = "video"
     image_text = "image_text"
     pdf = "pdf"
+    document = "document"
     note = "note"
     unknown = "unknown"
 

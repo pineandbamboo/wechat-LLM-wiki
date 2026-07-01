@@ -1,3 +1,4 @@
+from pathlib import Path
 from urllib.parse import urlparse
 from app.models.item import Platform
 
@@ -19,6 +20,9 @@ class PlatformClassifier:
             return Platform.xiaohongshu
         if "douyin.com" in host or "iesdouyin.com" in host:
             return Platform.douyin
-        if url.lower().endswith(".pdf"):
+        suffix = Path(urlparse(url).path).suffix.lower()
+        if suffix == ".pdf":
             return Platform.pdf
+        if suffix in {".docx", ".pptx", ".xlsx", ".epub", ".csv", ".json", ".xml", ".zip"}:
+            return Platform.document
         return Platform.web

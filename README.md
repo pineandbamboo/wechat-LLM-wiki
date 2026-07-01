@@ -75,6 +75,22 @@ python scripts/parse_wechat_html.py article.html \
   -o article.md
 ```
 
+本地 PDF 可以直接走完整 RawPackage/Wiki pipeline：
+
+```bash
+python scripts/ingest_file.py ./example.pdf --tag pdf --note "本地 PDF 测试"
+```
+
+该路径需要安装 `markitdown[pdf]`，`backend/requirements.txt` 已包含该依赖。脚本默认写入 `knowledge-base/` 和 `backend/data/app.db`；临时测试时可用 `--root` 和 `--database` 指向 `/tmp`。
+
+API 也支持本地文件：
+
+```bash
+curl -X POST http://localhost:8000/ingest \
+  -H 'Content-Type: application/json' \
+  -d '{"payload_path":"/absolute/path/example.pdf", "note":"本地 PDF 测试", "tags":["pdf"]}'
+```
+
 提交一个链接：
 
 ```bash

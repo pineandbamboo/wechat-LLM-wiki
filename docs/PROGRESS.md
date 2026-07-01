@@ -1,12 +1,12 @@
 # Project Progress
 
-Last updated: 2026-06-29
+Last updated: 2026-07-01
 
 ## Current Phase
 
-**Phase: P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
+**Phase: P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
-P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成和 cookie-gated subtitle 的结构化重试错误。
+P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成、credential-aware retry 和 cookie 作用域加固。P1.3 已跑通本地 PDF 和 PDF URL 的最小文件摄入闭环：输入分流、文件分类、RawPackage 原始文件归档、MarkItDownDocumentAdapter 本地转换、source page 编译和 WeKnora skipped/sync 状态。
 
 2026-06-26 追加架构决策：router 层将输入分流为链接、文件、文本。链接继续走现有 URL pipeline 和平台 adapter；文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 做本地文件到 Markdown 的转换。MarkItDown 只作为文件 adapter 内部工具，不直接抓取 URL，不写 Wiki，不替代微信/Bilibili/小红书/抖音等平台 adapter。
 
@@ -104,6 +104,17 @@ Implemented:
 
 ## Current Limitation
 
+P1.3 当前只验证了 PDF 最小闭环。DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP 已通过文件分类进入 document 路径，但实际转换能力取决于 MarkItDown 安装和格式支持；复杂 OCR、远程文档理解、超大文件策略和批量上传接口仍未实现。
+
+P1.3 smoke verification on 2026-06-26:
+
+- Installed `markitdown[pdf]` in the project virtualenv.
+- Generated a temporary real PDF at `/private/tmp/wechat_llm_wiki_p13_smoke/p13-smoke.pdf`.
+- Ran `scripts/ingest_file.py` against temporary root/database under `/private/tmp/wechat_llm_wiki_p13_smoke/`.
+- Result: `status: synced`, `platform: pdf`, `media_type: pdf`, `weknora_sync_status: skipped`.
+- Source page contained extracted text: `P1.3 Real PDF Smoke Test` and `MarkItDown should extract this text.`
+- RawPackage contained `metadata.json`, `content.md`, `parsed.json`, `raw_url.txt`, and archived original PDF.
+
 P1.1 supports publicly accessible WeChat article HTML and can recover many direct-fetch verification failures through Playwright browser rendering. It intentionally does not solve pages that still require manual verification after browser rendering. The system records that condition correctly, does not bypass verification, and does not fetch protected article bodies.
 
 This is intentional and aligned with project rules:
@@ -142,26 +153,26 @@ Implemented:
 Suggested task:
 
 ```text
-Implement File / Document ingest with MarkItDown for PDF first, or add authenticated-cookie UX for retrying credential-required platform ingests.
+Extend document ingest beyond PDF, add authenticated-cookie UX for retrying credential-required platform ingests, or start P-Sync.1 after sync-layer design review.
 Keep URL ingest on the existing platform adapter pipeline, and avoid letting MarkItDown fetch external URLs directly.
 ```
 
 Recommended scope:
 
-- Input router for URL / file / text.
-- FileClassifier and MarkItDownDocumentAdapter.
-- PDF local file + PDF URL minimal loop through RawPackage, source page, WeKnora sync.
-- Bilibili metadata extraction.
 - Authenticated-cookie UX for platform credential update and item retry.
+- Document ingest hardening for DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP.
+- MarkItDown missing/conversion failure UX and larger-file limits.
+- Bilibili audio transcription for videos without subtitle tracks.
+- P-Sync.1 WeKnora-compatible sync layer migration after design review.
 - Keep live platform tests opt-in.
 
 ## Not Started Yet
 
 - Real WeChat entry/webhook.
 - Real WeChat login/session handling.
-- File/document ingest with MarkItDown.
+- Non-PDF document real-sample verification and OCR/remote document understanding.
 - Bilibili audio transcription for videos without subtitle tracks.
 - Xiaohongshu/Douyin rich parsing.
 - Concept/entity LLM extraction.
-- Deduplication and retry queue.
+- Full retry queue.
 - UI.

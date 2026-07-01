@@ -15,8 +15,8 @@ def _processor_for(request: Request) -> IngestProcessor:
     return IngestProcessor(repo, adapters=adapter_factory)
 
 async def _create_item(request: Request, payload: CreateItemRequest) -> Item:
-    if not payload.url and not payload.text:
-        raise HTTPException(status_code=400, detail="Either url or text is required")
+    if not payload.url and not payload.text and not payload.payload_path:
+        raise HTTPException(status_code=400, detail="Either url, text, or payload_path is required")
     item = repo.create(
         str(payload.url) if payload.url else None,
         payload.text,

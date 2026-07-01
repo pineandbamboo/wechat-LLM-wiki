@@ -41,7 +41,7 @@ class RawPackageManager:
     def create(self, item: Item, platform: Platform) -> RawPackage:
         now = datetime.now(timezone.utc)
         short = item.id.split("-")[0]
-        slug = make_slug(item.original_url or item.note or "note", fallback="item", max_length=36)
+        slug = make_slug(item.original_url or item.payload_path or item.note or "note", fallback="item", max_length=36)
         dirname = f"{now.strftime('%Y%m%d-%H%M%S')}-{platform.value}-{slug}-{short}"
         path = settings.knowledge_base_root / "raw" / platform.value / dirname
         path.mkdir(parents=True, exist_ok=False)
@@ -63,7 +63,7 @@ class RawPackageManager:
             "collected_at": now.isoformat(),
             "created_at": now.isoformat(),
         })
-        pkg.write_text("raw_url.txt", (item.original_url or "").strip() + "\n")
+        pkg.write_text("raw_url.txt", (item.original_url or item.payload_path or "").strip() + "\n")
         return pkg
 
     def save_parsed(self, pkg: RawPackage, parsed: ParsedItem) -> None:

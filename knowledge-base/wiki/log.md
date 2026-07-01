@@ -11,3 +11,15 @@ graph-excluded: true
 2026-06-25 09:31:38 | ingest | bf52dd71-bc3b-41c2-95a2-f5983f88433b | synced | source=../knowledge-base/wiki/sources/https-mp-weixin-qq-com-s-xjngxckllr7g4rjr9kubhq-bf52dd71.md weknora=skipped
 
 2026-06-26 00:06:15 | ingest | 384a5d1c-c875-4e20-b97e-129d73b3d216 | synced | source=knowledge-base/wiki/sources/ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi.md weknora=skipped
+
+2026-06-26 13:29:50 | research | bilibili-obsidian-clipper-p1-2 | completed | output=knowledge-base/outputs/bilibili-obsidian-clipper-p1-2-research-2026-06-26.md
+
+2026-07-01 06:34:06 | ingest | 99fadf4d-ec32-44bc-bea4-a18a71bdc305 | synced | source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang.md weknora=skipped
+
+2026-07-01 06:36:07 | review | p1-3-file-document-ingest | completed | output=knowledge-base/outputs/p1-3-file-document-ingest-adversarial-review-2026-07-01.md
+
+2026-07-01 06:36:42 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-01.md issues=8
+
+2026-07-01 06:38:08 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-01.md issues=1
+
+2026-07-01 06:38:55 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-01.md issues=0

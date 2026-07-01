@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/app.db"
     knowledge_base_root: Path = Path("../knowledge-base")
     request_timeout_seconds: int = 20
+    document_max_file_size_bytes: int = 50 * 1024 * 1024
 
     weknora_base_url: str | None = None
     weknora_api_key: str | None = None

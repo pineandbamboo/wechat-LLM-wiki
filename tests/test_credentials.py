@@ -2,7 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from app.credentials import CookieCredential, CookieCredentialProvider, CredentialError, cookie_env_vars
+from app.credentials import (
+    ApiKeyCredential,
+    ApiKeyCredentialError,
+    ApiKeyCredentialProvider,
+    CookieCredential,
+    CookieCredentialProvider,
+    CredentialError,
+    api_key_env_vars,
+    cookie_env_vars,
+)
 
 
 def test_cookie_credential_provider_reads_direct_env_without_leaking_secret():
@@ -108,3 +117,124 @@ def test_credential_error_details_are_machine_readable_without_raw_cookie():
     assert error.details["credential"]["source"] == "BILIBILI_COOKIE"
     assert "fingerprint" in error.details["credential"]
     assert "cookie" not in error.details["credential"]
+
+
+def test_api_key_credential_provider_reads_direct_env_without_leaking_secret():
+    provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY": "sk-secret"})
+
+    credential = provider.get_api_key("deepseek")
+
+    assert credential is not None
+    assert credential.provider == "deepseek"
+    assert credential.api_key == "sk-secret"
+    assert credential.source == "DEEPSEEK_API_KEY"
+    assert len(credential.fingerprint) == 12
+    assert credential.fingerprint != credential.api_key
+
+
+def test_api_key_credential_provider_reads_configured_file(tmp_path: Path):
+    key_file = tmp_path / "deepseek.api_key"
+    key_file.write_text("sk-from-file\n", encoding="utf-8")
+    key_file.chmod(0o600)
+    provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY_FILE": key_file.as_posix()})
+
+    credential = provider.get_api_key("deepseek")
+
+    assert credential is not None
+    assert credential.api_key == "sk-from-file"
+    assert credential.source == "DEEPSEEK_API_KEY_FILE"
+
+
+def test_api_key_credential_provider_reads_dotenv_file(tmp_path: Path):
+    key_file = tmp_path / "deepseek.api_key"
+    key_file.write_text("sk-from-dotenv\n", encoding="utf-8")
+    key_file.chmod(0o600)
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"DEEPSEEK_API_KEY_FILE={key_file.as_posix()}\n", encoding="utf-8")
+    provider = ApiKeyCredentialProvider({}, env_file=env_file)
+
+    credential = provider.get_api_key("deepseek")
+
+    assert credential is not None
+    assert credential.api_key == "sk-from-dotenv"
+    assert credential.source == "DEEPSEEK_API_KEY_FILE"
+
+
+def test_api_key_credential_provider_reads_default_secret_file(tmp_path: Path):
+    key_file = tmp_path / "deepseek.api_key"
+    key_file.write_text("sk-default\n", encoding="utf-8")
+    key_file.chmod(0o600)
+    provider = ApiKeyCredentialProvider({}, default_secret_dir=tmp_path)
+
+    credential = provider.get_api_key("deepseek")
+
+    assert credential is not None
+    assert credential.api_key == "sk-default"
+    assert credential.source == "DEFAULT_API_KEY_FILE"
+
+
+def test_api_key_credential_provider_raises_for_configured_missing_file(tmp_path: Path):
+    missing = tmp_path / "missing.api_key"
+    provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY_FILE": missing.as_posix()})
+
+    with pytest.raises(ApiKeyCredentialError) as exc:
+        provider.get_api_key("deepseek")
+
+    assert exc.value.error_type == "credential_file_not_found"
+    assert exc.value.retryable is True
+    assert exc.value.details["credential_type"] == "api_key"
+    assert exc.value.details["credential_status"] == "file_not_found"
+    assert exc.value.details["credential_source"] == "DEEPSEEK_API_KEY_FILE"
+    assert exc.value.details["credential_file"] == missing.as_posix()
+    assert "api_key" not in exc.value.details["credential"]
+
+
+def test_api_key_credential_provider_raises_for_empty_file(tmp_path: Path):
+    key_file = tmp_path / "empty.api_key"
+    key_file.write_text("\n", encoding="utf-8")
+    key_file.chmod(0o600)
+    provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY_FILE": key_file.as_posix()})
+
+    with pytest.raises(ApiKeyCredentialError) as exc:
+        provider.get_api_key("deepseek")
+
+    assert exc.value.error_type == "credential_empty"
+    assert exc.value.details["credential_status"] == "empty"
+
+
+def test_api_key_credential_provider_rejects_group_or_world_readable_file(tmp_path: Path):
+    key_file = tmp_path / "open.api_key"
+    key_file.write_text("sk-too-open\n", encoding="utf-8")
+    key_file.chmod(0o644)
+    provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY_FILE": key_file.as_posix()})
+
+    with pytest.raises(ApiKeyCredentialError) as exc:
+        provider.get_api_key("deepseek")
+
+    assert exc.value.error_type == "credential_permission_too_open"
+    assert exc.value.details["credential_status"] == "permission_too_open"
+    assert exc.value.details["credential_file_mode"] == "0o644"
+
+
+def test_api_key_env_vars_normalize_provider_names():
+    assert api_key_env_vars("deepseek") == ["DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY_FILE"]
+    assert api_key_env_vars("openai-compatible") == ["OPENAI_COMPATIBLE_API_KEY", "OPENAI_COMPATIBLE_API_KEY_FILE"]
+
+
+def test_api_key_credential_error_details_are_machine_readable_without_raw_key():
+    credential = ApiKeyCredential(provider="deepseek", api_key="sk-secret", source="DEEPSEEK_API_KEY")
+
+    error = ApiKeyCredentialError(
+        provider="deepseek",
+        status="refresh_required",
+        credential=credential,
+        message="API key expired",
+    )
+
+    assert error.error_type == "credential_refresh_required"
+    assert error.retryable is True
+    assert error.details["credential_env_vars"] == ["DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY_FILE"]
+    assert error.details["credential"]["present"] is True
+    assert error.details["credential"]["source"] == "DEEPSEEK_API_KEY"
+    assert "fingerprint" in error.details["credential"]
+    assert "api_key" not in error.details["credential"]

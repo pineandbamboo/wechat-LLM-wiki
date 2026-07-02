@@ -178,6 +178,8 @@ Status: implemented. Metadata extraction and subtitle download are implemented t
 
 MVP 使用规则；后续接 LLM。
 
+Status: P2-Digest core implemented. Source pages, local Markdown, and text inputs can now run an LLM-first digest pass with DeepSeek V4 Pro via OpenAI-compatible API, falling back to a null/skipped provider when no key is configured. The digest pass writes source-page summary, key points, low-confidence concept/entity candidates, evidence anchors, related questions, limitations, confidence notes, and digest provenance frontmatter without modifying Raw. DeepSeek keys are resolved through the generic API-key credential provider (`DEEPSEEK_API_KEY`, `DEEPSEEK_API_KEY_FILE`, then `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`) to leave room for future GUI and managed-membership credentials.
+
 ### P2.2 QUESTIONS 匹配
 
 读取 QUESTIONS，基于关键词/LLM 判断新 source 是否相关。

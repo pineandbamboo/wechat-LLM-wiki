@@ -31,22 +31,22 @@ class ItemRepository:
     ) -> Item:
         item_id = str(uuid.uuid4())
         now = _now()
-        # text-only items store text in note for MVP; later create separate payload table.
         with get_conn() as conn:
             conn.execute(
                 """
                 INSERT INTO items(
-                    id, original_url, normalized_url, status, note, payload_path, source_hint,
+                    id, original_url, normalized_url, status, note, text, payload_path, source_hint,
                     tags_json, weknora_sync_status, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item_id,
                     original_url,
                     original_url,
                     ItemStatus.received.value,
-                    note or text,
+                    note,
+                    text,
                     payload_path,
                     source_hint,
                     json.dumps(tags, ensure_ascii=False),

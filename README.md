@@ -83,6 +83,43 @@ python scripts/ingest_file.py ./example.pdf --tag pdf --note "本地 PDF 测试"
 
 该路径需要安装 `markitdown[pdf]`，`backend/requirements.txt` 已包含该依赖。脚本默认写入 `knowledge-base/` 和 `backend/data/app.db`；临时测试时可用 `--root` 和 `--database` 指向 `/tmp`。
 
+本地 Markdown / 文本也可以进入同一 RawPackage/Wiki pipeline：
+
+```bash
+python scripts/ingest_file.py ./note.md --tag note --note "用户备注"
+```
+
+source page 落盘后会尝试运行 digest。默认配置使用 DeepSeek OpenAI-compatible API；未配置 key 时 digest 会标记为 `skipped`，source page 仍正常落盘和同步。
+
+推荐把 key 放到本机 secret 文件，后续 GUI 可以写同一个位置：
+
+```bash
+mkdir -p ~/.config/wechat-LLM-wiki/secrets
+printf '%s\n' '你的 DeepSeek API Key' > ~/.config/wechat-LLM-wiki/secrets/deepseek.api_key
+chmod 600 ~/.config/wechat-LLM-wiki/secrets/deepseek.api_key
+```
+
+也可以继续用环境变量或 `.env`：
+
+```bash
+DIGEST_PROVIDER=deepseek
+DEEPSEEK_API_KEY=...
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DIGEST_MODEL=deepseek-v4-pro
+```
+
+如果想显式指定文件路径：
+
+```bash
+DEEPSEEK_API_KEY_FILE=/absolute/path/to/deepseek.api_key
+```
+
+也可以对已有 source page 手动重跑 digest：
+
+```bash
+python scripts/wiki_digest.py test.md --force
+```
+
 API 也支持本地文件：
 
 ```bash

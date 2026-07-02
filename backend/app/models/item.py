@@ -61,6 +61,7 @@ class Item(BaseModel):
     title: str | None = None
     status: str
     note: str | None = None
+    text: str | None = None
     payload_path: str | None = None
     source_hint: str | None = None
     tags: list[str] = Field(default_factory=list)

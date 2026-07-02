@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from app.models.item import Item
 from app.models.parsed import ParsedItem
 from app.wiki.compiler import WikiCompiler
+from scripts.wiki_lint import collect_issues
 
 
 def _frontmatter(path):
@@ -110,3 +111,32 @@ def test_source_page_uses_adapter_content_hash_for_dedup_lookup(isolated_app):
     assert _frontmatter(source)["content_sha256"] == "stable-body-hash"
     assert compiler.find_source_by_content_hash("stable-body-hash") == source
     assert compiler.find_source_by_content_hash("missing") is None
+
+
+def test_compiler_scaffold_lints_clean_after_first_source(isolated_app):
+    kb = isolated_app["knowledge_base"]
+    raw_dir = kb / "raw" / "note" / "pkg"
+    raw_dir.mkdir(parents=True)
+    compiler = WikiCompiler(root=kb)
+    item = Item(
+        id="item-lint-clean",
+        original_url=None,
+        normalized_url=None,
+        platform="note",
+        status="normalized",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+    parsed = ParsedItem(
+        title="Lint Clean Source",
+        platform="note",
+        source_url="note://lint-clean",
+        canonical_source="note://lint-clean",
+        collected_at=datetime.now(timezone.utc),
+        markdown="# Lint Clean Source\n\nThis source has enough content for lint.",
+    )
+
+    compiler.compile_source(item, parsed, raw_dir, "rawhash")
+
+    _, issues = collect_issues(kb)
+    assert issues == []

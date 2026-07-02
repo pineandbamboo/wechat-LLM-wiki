@@ -3,6 +3,7 @@ from pathlib import Path
 from app.adapters.base import AdapterError
 from app.adapters.factory import AdapterFactory
 from app.core.config import settings
+from app.digest.service import DigestService
 from app.ingest.classifier import PlatformClassifier
 from app.ingest.file_classifier import FileClassification, FileClassifier
 from app.ingest.file_downloader import HttpFileDownloader
@@ -25,6 +26,7 @@ class IngestProcessor:
         input_router: InputRouter | None = None,
         file_classifier: FileClassifier | None = None,
         file_downloader: HttpFileDownloader | None = None,
+        digest: DigestService | None = None,
     ) -> None:
         self.repo = repo
         self.classifier = classifier or PlatformClassifier()
@@ -35,6 +37,7 @@ class IngestProcessor:
         self.input_router = input_router or InputRouter()
         self.file_classifier = file_classifier or FileClassifier()
         self.file_downloader = file_downloader or HttpFileDownloader()
+        self.digest = digest or DigestService()
 
     async def process(self, item_id: str):
         item = self.repo.get(item_id)
@@ -44,13 +47,16 @@ class IngestProcessor:
             route = self.input_router.route(item)
             platform = self._classify_route(item, route.kind)
             item = self.repo.update(item.id, platform=platform.value, status=ItemStatus.identified.value)
-            if platform in {Platform.note, Platform.personal}:
-                raise NotImplementedError("Text/personal ingest is TODO")
             pkg = self.raw_manager.create(item, platform)
             item = self.repo.update(item.id, raw_path=pkg.path.as_posix(), status=ItemStatus.archived.value)
             adapter = self.adapters.get(platform)
 
-            if route.kind == InputKind.file:
+            if route.kind == InputKind.text:
+                text = route.text or ""
+                pkg.write_text("original.txt", text)
+                pkg.update_metadata(text_input_stored=True)
+                parsed = await adapter.convert_text(text, pkg.path, note=item.note)  # type: ignore[attr-defined]
+            elif route.kind == InputKind.file:
                 file_path, classification = self._archive_local_file(item.payload_path, pkg.path)
                 self._record_file_metadata(pkg.path, file_path, classification, source_kind="local_file")
                 parsed = await adapter.convert_local(file_path, pkg.path)  # type: ignore[attr-defined]
@@ -95,6 +101,13 @@ class IngestProcessor:
                 return item
             source_path = self.compiler.compile_source(item, parsed, pkg.path, raw_hash)
             item = self.repo.update(item.id, source_page_path=source_path.as_posix(), status=ItemStatus.compiled.value)
+            digest_result = await self.digest.digest_source_page(source_path)
+            self.compiler.append_log(
+                "digest",
+                item.id,
+                digest_result.status,
+                f"source={source_path.as_posix()} model={digest_result.model or 'null'} warnings={len(digest_result.warnings)}",
+            )
             result = await self.sync.sync_source_page(source_path)
             sync_error = result.error if result.status == "failed" else None
             self.compiler.update_weknora_status(source_path, result.status, result.knowledge_id, sync_error)

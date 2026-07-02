@@ -1,0 +1,196 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+
+from app.digest.input import build_digest_input_from_markdown
+from app.digest.models import DigestCandidate, DigestInput, DigestOutput
+from app.digest.providers import DigestProvider
+from app.digest.registry import build_digest_provider
+from app.digest.validator import DigestValidator
+
+
+@dataclass(frozen=True)
+class DigestRunResult:
+    status: str
+    source_path: Path
+    content_sha256: str
+    model: str | None = None
+    warnings: list[str] = field(default_factory=list)
+
+
+class DigestService:
+    def __init__(
+        self,
+        provider: DigestProvider | None = None,
+        validator: DigestValidator | None = None,
+    ) -> None:
+        self.provider = provider or build_digest_provider()
+        self.validator = validator or DigestValidator()
+
+    async def digest_source_page(self, source_path: Path, *, force: bool = False) -> DigestRunResult:
+        text = source_path.read_text(encoding="utf-8")
+        frontmatter, body = _split_frontmatter(text)
+        digest_input = build_digest_input_from_markdown(text, source_path=source_path.as_posix())
+
+        if (
+            not force
+            and frontmatter.get("digest_status") == "success"
+            and frontmatter.get("digest_content_sha256") == digest_input.content_sha256
+        ):
+            return DigestRunResult(
+                status="unchanged",
+                source_path=source_path,
+                content_sha256=digest_input.content_sha256,
+                model=frontmatter.get("digest_model"),
+                warnings=[],
+            )
+
+        provider_result = await self.provider.digest(digest_input)
+        warnings = list(provider_result.warnings)
+        output = provider_result.output
+        status = provider_result.status
+
+        if output is not None:
+            validation = self.validator.validate(
+                output,
+                valid_anchor_ids={anchor.id for anchor in digest_input.evidence_anchors},
+                is_personal_writing=digest_input.is_personal_writing,
+            )
+            output = validation.output
+            warnings.extend(validation.warnings)
+            if output is not None:
+                body = _apply_digest_sections(body, output, digest_input)
+                status = "success"
+            else:
+                status = "warning"
+
+        frontmatter = _apply_digest_frontmatter(
+            frontmatter,
+            status=status,
+            model=provider_result.model or getattr(self.provider, "model", None),
+            content_sha256=digest_input.content_sha256,
+            warnings=warnings,
+            output=output,
+            digest_input=digest_input,
+        )
+        source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
+        return DigestRunResult(
+            status=status,
+            source_path=source_path,
+            content_sha256=digest_input.content_sha256,
+            model=frontmatter.get("digest_model"),
+            warnings=warnings,
+        )
+
+
+def _split_frontmatter(text: str) -> tuple[dict, str]:
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) != 3:
+        return {}, text
+    return yaml.safe_load(parts[1]) or {}, parts[2].lstrip("\n")
+
+
+def _join_frontmatter(frontmatter: dict, body: str) -> str:
+    return "---\n" + yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip() + "\n---\n" + body.lstrip("\n")
+
+
+def _apply_digest_frontmatter(
+    frontmatter: dict,
+    *,
+    status: str,
+    model: str | None,
+    content_sha256: str,
+    warnings: list[str],
+    output: DigestOutput | None,
+    digest_input: DigestInput,
+) -> dict:
+    data = dict(frontmatter)
+    data["digest_status"] = status
+    data["digest_model"] = model or "null"
+    data["digest_content_sha256"] = content_sha256
+    data["digest_generated_at"] = datetime.now(timezone.utc).isoformat()
+    data["digest_warnings"] = warnings
+    if digest_input.is_personal_writing:
+        data["source_type"] = "personal-writing"
+    if output is not None:
+        existing_tags = data.get("tags") or []
+        if not isinstance(existing_tags, list):
+            existing_tags = [str(existing_tags)]
+        merged_tags = []
+        for tag in [*existing_tags, *output.tags]:
+            if tag not in merged_tags:
+                merged_tags.append(tag)
+        data["tags"] = merged_tags
+        data["ai_enrichment"] = {
+            **(data.get("ai_enrichment") or {}),
+            "digest": {
+                "generated_by": "llm",
+                "provider": "digest",
+                "model": model or "unknown",
+                "at": data["digest_generated_at"],
+            },
+        }
+    return data
+
+
+def _apply_digest_sections(body: str, output: DigestOutput, digest_input: DigestInput) -> str:
+    body = _replace_section(body, "Summary", output.summary or "暂无摘要。")
+    body = _replace_section(body, "Key Points", _format_points(output.key_points))
+    body = _replace_section(body, "Concepts Extracted", _format_candidates(output.concept_candidates))
+    body = _replace_section(body, "Entities Extracted", _format_candidates(output.entity_candidates))
+    body = _replace_section(body, "Evidence", _format_evidence(digest_input))
+    body = _replace_section(body, "Limitations", _format_list(output.limitations, fallback="- 暂无。"))
+    body = _replace_section(body, "Related Questions", _format_list(output.related_questions, fallback="- 暂无。"))
+    body = _replace_section(body, "Confidence Notes", _format_list(output.confidence_notes, fallback="- 暂无。"))
+    return body
+
+
+def _replace_section(body: str, heading: str, replacement: str) -> str:
+    marker = f"## {heading}"
+    start = body.find(marker)
+    if start == -1:
+        return body.rstrip() + f"\n\n{marker}\n\n{replacement.rstrip()}\n"
+    content_start = start + len(marker)
+    next_start = body.find("\n## ", content_start)
+    if next_start == -1:
+        return body[:content_start].rstrip() + "\n\n" + replacement.rstrip() + "\n"
+    return body[:content_start].rstrip() + "\n\n" + replacement.rstrip() + "\n" + body[next_start:]
+
+
+def _format_points(points) -> str:
+    if not points:
+        return "- 暂无。"
+    return "\n".join(f"- {point.text} (evidence: {', '.join(point.evidence)})" for point in points)
+
+
+def _format_candidates(candidates: list[DigestCandidate]) -> str:
+    if not candidates:
+        return "- 暂无。"
+    lines = []
+    for candidate in candidates:
+        description = f" - {candidate.description}" if candidate.description else ""
+        lines.append(
+            f"- {candidate.name} (candidate, confidence: {candidate.confidence})"
+            f"{description} (evidence: {', '.join(candidate.evidence)})"
+        )
+    return "\n".join(lines)
+
+
+def _format_list(items: list[str], *, fallback: str) -> str:
+    if not items:
+        return fallback
+    return "\n".join(f"- {item}" for item in items)
+
+
+def _format_evidence(digest_input: DigestInput) -> str:
+    if not digest_input.evidence_anchors:
+        return "- 暂无。"
+    return "\n".join(
+        f"- {anchor.id} [{anchor.section}] {anchor.text}" for anchor in digest_input.evidence_anchors
+    )

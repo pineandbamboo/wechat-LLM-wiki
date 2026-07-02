@@ -24,6 +24,8 @@ class InputRouter:
             return InputRoute(kind=InputKind.url, url=item.original_url)
         if item.payload_path:
             return InputRoute(kind=InputKind.file, payload_path=item.payload_path)
+        if item.text:
+            return InputRoute(kind=InputKind.text, text=item.text)
         if item.note:
             return InputRoute(kind=InputKind.text, text=item.note)
         return InputRoute(kind=InputKind.text, text=None)

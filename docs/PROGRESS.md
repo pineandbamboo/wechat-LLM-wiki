@@ -1,14 +1,18 @@
 # Project Progress
 
-Last updated: 2026-07-01
+Last updated: 2026-07-02
 
 ## Current Phase
 
-**Phase: P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
+**Phase: P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
 P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成、credential-aware retry 和 cookie 作用域加固。P1.3 已跑通本地 PDF 和 PDF URL 的最小文件摄入闭环：输入分流、文件分类、RawPackage 原始文件归档、MarkItDownDocumentAdapter 本地转换、source page 编译和 WeKnora skipped/sync 状态。
 
 2026-06-26 追加架构决策：router 层将输入分流为链接、文件、文本。链接继续走现有 URL pipeline 和平台 adapter；文件先保存到 RawPackage，再用 MarkItDownDocumentAdapter 做本地文件到 Markdown 的转换。MarkItDown 只作为文件 adapter 内部工具，不直接抓取 URL，不写 Wiki，不替代微信/Bilibili/小红书/抖音等平台 adapter。
+
+2026-07-02 完成 P2-Digest core：source page、本地 Markdown 和 API text 可在 source page 落盘后运行 LLM-first digest pass。DeepSeek V4 Pro 通过 OpenAI-compatible API 接入；无 key 时使用 null/skipped provider，不阻断 RawPackage、source page 或 WeKnora skipped/sync。digest 回写 Summary、Key Points、Concepts Extracted、Entities Extracted、Evidence、Related Questions、Limitations 和 Confidence Notes，并写入 `digest_status`、`digest_model`、`digest_content_sha256`、`digest_generated_at`、`digest_warnings` 等 provenance frontmatter。候选 concept/entity 默认仅作为 low-confidence candidate，不自动创建正式高置信页面。
+
+P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 note/personal RawPackage，`type: personal-writing` 会保持个人写作语义；API `text` 字段作为内容输入，`note` 保持用户备注语义。DeepSeek API key 已改为通用 `ApiKeyCredentialProvider` 管理，支持 `DEEPSEEK_API_KEY`、`DEEPSEEK_API_KEY_FILE` 和默认 `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`，并要求 key 文件不允许 group/others 读取。对抗性审查已覆盖 key 脱敏、异常脱敏、本机路径不发送给外部 LLM、Raw 不变性、正式/临时 KB lint、真实 DeepSeek E2E digest。
 
 ## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
 

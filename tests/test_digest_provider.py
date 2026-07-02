@@ -1,0 +1,171 @@
+import pytest
+
+from app.digest.input import build_digest_input_from_markdown
+from app.digest.providers import DeepSeekDigestProvider, NullDigestProvider
+
+
+class FakeResponse:
+    def __init__(self, payload: dict, status_code: int = 200) -> None:
+        self.payload = payload
+        self.status_code = status_code
+
+    def raise_for_status(self) -> None:
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self) -> dict:
+        return self.payload
+
+
+class FakeAsyncClient:
+    def __init__(self, response: FakeResponse) -> None:
+        self.response = response
+        self.requests: list[dict] = []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return None
+
+    async def post(self, url, *, headers, json):
+        self.requests.append({"url": url, "headers": headers, "json": json})
+        return self.response
+
+
+def _digest_input():
+    return build_digest_input_from_markdown(
+        """# Source
+
+## Extracted Content
+
+Evidence paragraph.
+""",
+        source_path="source.md",
+    )
+
+
+def _digest_input_with_absolute_path():
+    return build_digest_input_from_markdown(
+        """# Source
+
+## Extracted Content
+
+Evidence paragraph.
+""",
+        source_path="/Users/secret/project/knowledge-base/wiki/sources/secret-source.md",
+    )
+
+
+@pytest.mark.asyncio
+async def test_null_digest_provider_reports_skipped():
+    result = await NullDigestProvider(reason="missing key").digest(_digest_input())
+
+    assert result.status == "skipped"
+    assert result.output is None
+    assert result.warnings == ["missing key"]
+
+
+@pytest.mark.asyncio
+async def test_deepseek_provider_posts_json_mode_request():
+    content = """{
+      "summary": "Summary.",
+      "key_points": [{"text": "Point.", "evidence": ["E1"]}],
+      "tags": ["source"],
+      "concept_candidates": [],
+      "entity_candidates": [],
+      "related_questions": [],
+      "limitations": [],
+      "confidence_notes": ["One source."]
+    }"""
+    fake_client = FakeAsyncClient(
+        FakeResponse({"choices": [{"message": {"content": content}}]})
+    )
+
+    provider = DeepSeekDigestProvider(
+        api_key="secret",
+        base_url="https://api.deepseek.com",
+        model="deepseek-v4-pro",
+        client_factory=lambda **kwargs: fake_client,
+    )
+    result = await provider.digest(_digest_input())
+
+    assert result.status == "success"
+    assert result.output is not None
+    assert result.output.summary == "Summary."
+    request = fake_client.requests[0]
+    assert request["url"] == "https://api.deepseek.com/chat/completions"
+    assert request["headers"]["Authorization"] == "Bearer secret"
+    assert request["json"]["model"] == "deepseek-v4-pro"
+    assert request["json"]["response_format"] == {"type": "json_object"}
+    assert "json" in request["json"]["messages"][0]["content"].lower()
+
+
+@pytest.mark.asyncio
+async def test_deepseek_provider_does_not_send_absolute_local_path():
+    content = """{
+      "summary": "Summary.",
+      "key_points": [{"text": "Point.", "evidence": ["E1"]}],
+      "tags": ["source"],
+      "concept_candidates": [],
+      "entity_candidates": [],
+      "related_questions": [],
+      "limitations": [],
+      "confidence_notes": ["One source."]
+    }"""
+    fake_client = FakeAsyncClient(
+        FakeResponse({"choices": [{"message": {"content": content}}]})
+    )
+    provider = DeepSeekDigestProvider(
+        api_key="secret",
+        base_url="https://api.deepseek.com",
+        model="deepseek-v4-pro",
+        client_factory=lambda **kwargs: fake_client,
+    )
+
+    result = await provider.digest(_digest_input_with_absolute_path())
+
+    assert result.status == "success"
+    user_prompt = fake_client.requests[0]["json"]["messages"][1]["content"]
+    assert "/Users/secret/project" not in user_prompt
+    assert "secret-source.md" in user_prompt
+
+
+@pytest.mark.asyncio
+async def test_deepseek_provider_invalid_json_returns_warning():
+    fake_client = FakeAsyncClient(
+        FakeResponse({"choices": [{"message": {"content": "not json"}}]})
+    )
+    provider = DeepSeekDigestProvider(
+        api_key="secret",
+        base_url="https://api.deepseek.com",
+        model="deepseek-v4-pro",
+        client_factory=lambda **kwargs: fake_client,
+    )
+
+    result = await provider.digest(_digest_input())
+
+    assert result.status == "warning"
+    assert result.output is None
+    assert any("invalid JSON" in warning for warning in result.warnings)
+
+
+@pytest.mark.asyncio
+async def test_deepseek_provider_redacts_api_key_from_request_errors():
+    class LeakyClient(FakeAsyncClient):
+        async def post(self, url, *, headers, json):
+            raise RuntimeError("boom Authorization: Bearer sk-secret")
+
+    provider = DeepSeekDigestProvider(
+        api_key="sk-secret",
+        base_url="https://api.deepseek.com",
+        model="deepseek-v4-pro",
+        client_factory=lambda **kwargs: LeakyClient(FakeResponse({})),
+    )
+
+    result = await provider.digest(_digest_input())
+
+    assert result.status == "warning"
+    joined = "\n".join(result.warnings)
+    assert "sk-secret" not in joined
+    assert "Bearer [REDACTED]" in joined

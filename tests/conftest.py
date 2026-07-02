@@ -15,5 +15,6 @@ def isolated_app(tmp_path, monkeypatch) -> Iterator[dict]:
     monkeypatch.setattr(settings, "weknora_base_url", "")
     monkeypatch.setattr(settings, "weknora_api_key", "")
     monkeypatch.setattr(settings, "weknora_knowledge_base_id", "")
+    monkeypatch.setattr(settings, "digest_provider", "null")
     init_db()
     yield {"knowledge_base": knowledge_base, "database": database}

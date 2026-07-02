@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     request_timeout_seconds: int = 20
     document_max_file_size_bytes: int = 50 * 1024 * 1024
 
+    digest_provider: str = "deepseek"
+    deepseek_api_key: str | None = None
+    deepseek_base_url: str = "https://api.deepseek.com"
+    digest_model: str = "deepseek-v4-pro"
+    digest_timeout_seconds: int = 60
+
     weknora_base_url: str | None = None
     weknora_api_key: str | None = None
     weknora_knowledge_base_id: str | None = None

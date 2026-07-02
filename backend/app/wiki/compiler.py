@@ -27,7 +27,7 @@ class WikiCompiler:
         for file, content in {
             "index.md": "---\ntype: system-index\ngraph-excluded: true\n---\n# Index\n\n## Recent Sources\n\n## Key Concepts\n\n## Key Entities\n\n## Recent Synthesis\n",
             "log.md": "---\ntype: system-log\ngraph-excluded: true\n---\n# Log\n",
-            "overview.md": "---\ntype: system-overview\ngraph-excluded: true\n---\n# Overview\n\n## Knowledge Base Health Dashboard\n",
+            "overview.md": "---\ntype: system-overview\ngraph-excluded: true\n---\n# Overview\n\n## Knowledge Base Health Dashboard\n\n| Metric | Value |\n|---|---:|\n| Sources | 0 |\n| Concepts | 0 |\n| Entities | 0 |\n| Open Questions | 0 |\n| Failed Sync | 0 |\n",
             "QUESTIONS.md": "---\ntype: system-questions\ngraph-excluded: true\n---\n# Questions\n\n## Open Questions\n\n## Resolved Questions\n",
         }.items():
             path = self.wiki / file
@@ -44,6 +44,10 @@ class WikiCompiler:
 
         content_text = parsed.markdown or parsed.text or ""
         content_sha256 = parsed.raw_metadata.get("content_hash") or sha256_text(content_text)
+        source_type = parsed.raw_metadata.get("source_type") or parsed.platform
+        tags = ["source", f"platform/{parsed.platform}"]
+        if source_type == "personal-writing":
+            tags.append("personal-writing")
         fm = {
             "type": "source",
             "title": parsed.title,
@@ -61,14 +65,19 @@ class WikiCompiler:
             "raw_package_path": raw_path.as_posix(),
             "raw_sha256": raw_sha256,
             "content_sha256": content_sha256,
+            "source_type": source_type,
             "processed": True,
             "parsing_status": "partial" if parsed.warnings else "success",
             "weknora_sync_status": weknora_status,
             "weknora_knowledge_id": None,
             "confidence": "low",
-            "tags": ["source", f"platform/{parsed.platform}"],
+            "tags": tags,
             "graph-excluded": False,
             "generated_by": "llm",
+            "digest_status": "pending",
+            "digest_model": None,
+            "digest_content_sha256": None,
+            "digest_generated_at": None,
         }
         body = {
             "content": content_text[:50000],

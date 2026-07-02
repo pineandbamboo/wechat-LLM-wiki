@@ -11,6 +11,7 @@ ITEM_COLUMNS: dict[str, str] = {
     "title": "TEXT",
     "status": "TEXT NOT NULL",
     "note": "TEXT",
+    "text": "TEXT",
     "payload_path": "TEXT",
     "source_hint": "TEXT",
     "tags_json": "TEXT NOT NULL DEFAULT '[]'",

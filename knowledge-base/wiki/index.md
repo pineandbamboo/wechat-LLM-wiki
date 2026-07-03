@@ -6,6 +6,8 @@ graph-excluded: true
 
 ## Recent Sources
 
+- [[chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz|拆解开源知识库OpenKB：Karpathy的wiki 理念，如何被PageIndex做成无向量知识库]]
+
 - [[test|test]]
 
 - [[llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang|LLM Wiki 搭建教程 - 飞书云文档]]

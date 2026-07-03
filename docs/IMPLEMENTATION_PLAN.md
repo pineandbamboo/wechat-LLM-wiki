@@ -176,9 +176,85 @@ Status: implemented. Metadata extraction and subtitle download are implemented t
 
 ### P2.1 Concept / Entity Extractor
 
-MVP 使用规则；后续接 LLM。
+MVP 的规则占位已经升级为 P2-Digest core；下一步不是继续泛化为“接 LLM”，而是把已生成的 candidates 纳入结构化生命周期和可审查维护计划。
 
 Status: P2-Digest core implemented. Source pages, local Markdown, and text inputs can now run an LLM-first digest pass with DeepSeek V4 Pro via OpenAI-compatible API, falling back to a null/skipped provider when no key is configured. The digest pass writes source-page summary, key points, low-confidence concept/entity candidates, evidence anchors, related questions, limitations, confidence notes, and digest provenance frontmatter without modifying Raw. DeepSeek keys are resolved through the generic API-key credential provider (`DEEPSEEK_API_KEY`, `DEEPSEEK_API_KEY_FILE`, then `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`) to leave room for future GUI and managed-membership credentials.
+
+First-principles decision: P2.1 is not "let the LLM rewrite the Wiki." It is a candidate lifecycle:
+
+```text
+LLM proposes -> rules validate -> planner emits dry-run plan -> safe creates may apply
+-> merge/rename/dedup/confidence promotion require user confirmation
+```
+
+#### P2.1a Structured Digest Candidates
+
+Persist digest candidates as machine-readable data, not only rendered Markdown sections.
+
+Fields:
+
+- candidate id
+- kind: `concept | entity`
+- name
+- description
+- evidence anchor ids
+- confidence
+- matched existing page slug, if any
+- proposed action
+- review status: `candidate | accepted | rejected | merged`
+- generated_by/model/content_sha256 provenance
+
+Tests:
+
+- source page digest writes structured candidate data.
+- invalid evidence anchor removes or downgrades candidate.
+- personal-writing candidates are review-only and do not count as external fact support.
+- no provider -> skipped, source page remains valid.
+
+#### P2.1b ConceptEntityPlanner
+
+Read source candidates plus existing concept/entity metadata and emit a dry-run plan.
+
+Actions:
+
+- `create_concept`
+- `update_concept`
+- `create_entity`
+- `update_entity`
+- `skip`
+- `needs_user_merge`
+
+Tests:
+
+- new candidate -> create plan.
+- alias or exact slug match -> update plan.
+- near duplicate -> needs_user_merge, not automatic merge.
+- low evidence / generic term -> skip.
+
+#### P2.1c Safe Low-confidence Creates
+
+Add an opt-in command/API to apply safe creates only.
+
+Rules:
+
+- new pages start `confidence: low`.
+- source provenance and evidence anchors are required.
+- generated pages include review status.
+- `wiki_lint` must pass.
+
+#### P2.1d Merge / Rename / Dedup Plan-only
+
+Concept/entity merge, rename, deduplication, and confidence promotion must output a plan and wait for user confirmation, matching `AGENTS.md`.
+
+#### P2.1e Wiki-first Query Helper
+
+Implement the query rule as code:
+
+1. Read `wiki/index.md`.
+2. Locate relevant source/concept/entity/synthesis pages.
+3. Ground core claims in `wiki/sources/` and RawPackage evidence.
+4. Include Confidence Notes.
+5. Persist high-value answers to `knowledge-base/outputs/` and append `wiki/log.md`.
 
 ### P2.2 QUESTIONS 匹配
 
@@ -191,6 +267,23 @@ Status: P2-Digest core implemented. Source pages, local Markdown, and text input
 ### P2.4 Reflect
 
 实现 `scripts/wiki_reflect.py`，先生成 scaffold 报告。
+
+### P2.5 Long-document Structure Integration
+
+Borrow the PageIndex-style idea of long-document trees, but place it under document ingest / AI provider work rather than inside the concept planner.
+
+实现：
+
+- `document_tree.json` artifact for long PDFs/reports after RawPackage archival and local conversion.
+- node id、heading、page range、node summary、evidence pointer。
+- source page links to tree artifact.
+- digest/planner/query may consume the tree when available.
+
+边界：
+
+- 不替代 RawPackage。
+- 不让 PageIndex/MarkItDown/其它 converter 直接抓外部 URL。
+- PageIndex Cloud、云 OCR、远程 parser 默认关闭，必须显式配置。
 
 ## P3 — 微信入口
 

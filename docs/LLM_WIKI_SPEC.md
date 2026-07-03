@@ -9,6 +9,13 @@ LLM Wiki 与传统 RAG 的区别：
 
 本项目采用“编译一次、持续维护”的设计。
 
+P2.1 的第一性原理边界：
+
+- LLM 负责提出摘要、要点、概念/实体候选和证据锚点。
+- 规则层负责 schema 校验、provenance、review state、无 key 降级和 lint 约束。
+- planner 负责把候选转成可审查计划。
+- concept/entity 合并、改名、去重、置信度提升必须等待用户确认。
+
 ## 2. 三层目录
 
 ```text
@@ -180,6 +187,35 @@ graph-excluded: false
 
 ## Processing Notes
 ```
+
+### Candidate Lifecycle
+
+Source page 中的概念/实体先是 candidate，不等于正式知识页。
+
+状态：
+
+```text
+candidate -> accepted -> merged
+candidate -> rejected
+```
+
+计划动作：
+
+```text
+create_concept
+update_concept
+create_entity
+update_entity
+skip
+needs_user_merge
+```
+
+规则：
+
+- candidate 必须带 evidence anchor。
+- 新建页默认 `confidence: low`。
+- 个人写作只进入 My Position / review-only，不参与外部 source_count。
+- `needs_user_merge`、rename、dedup、confidence promotion 必须先输出方案并等待确认。
 
 ## 6. Concept Page
 

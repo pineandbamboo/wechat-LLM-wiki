@@ -178,13 +178,31 @@ Adapter 必须只做“解析与抽取”，不直接写 Wiki，不直接同步 
 职责：
 
 1. 从 ParsedItem + RawPackage 生成 source page。
-2. 基于 source page 提取概念和实体。
-3. 更新 concept/entity pages。
-4. 检查 QUESTIONS。
-5. 更新 index 和 overview。
-6. 写 log。
+2. 基于 source page 运行 digest，生成 summary、key points、concept/entity candidates、evidence anchors、related questions、limitations 和 confidence notes。
+3. 将 candidates 结构化保存，供后续计划、审阅和重算。
+4. 读取现有 concept/entity 元数据，生成 dry-run 维护计划。
+5. 安全创建低置信 concept/entity 草稿；merge、rename、dedup、confidence promotion 必须等待用户确认。
+6. 检查 QUESTIONS。
+7. 更新 index 和 overview。
+8. 写 log。
 
-MVP 中概念/实体提取可以先用规则或空占位，但 source page 必须完整。
+当前 P2-Digest core 已能生成 source-page candidates；下一步是 candidate lifecycle，而不是静默批量改写 Wiki。LLM 只负责提出候选和理由，规则层负责校验、provenance、review state 和无 key 降级。
+
+### Document Structure Layer
+
+长文档结构化是文件/文档摄入的增强层，不属于 P2.1 的核心职责。
+
+职责：
+
+1. 对长 PDF/report 等材料，在 RawPackage 归档和本地转换之后生成 `document_tree.json`。
+2. 记录 node id、heading、page range、node summary 和 evidence pointer。
+3. source page 引用该 tree；digest/planner/query 可以读取 tree 摘要和页范围来定位证据。
+
+约束：
+
+- `document_tree.json` 是派生 artifact，不能替代 RawPackage 原文。
+- PageIndex Cloud、远程 OCR、Azure DI、LLM vision 等能力只能作为显式配置的 provider。
+- 外部文件 URL 仍必须先由本项目下载、归档、记录 headers/status/hash，再进入文档结构化。
 
 ### Sync / Publish Layer
 

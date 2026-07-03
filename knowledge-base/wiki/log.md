@@ -39,3 +39,17 @@ graph-excluded: true
 2026-07-02 07:24:31 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-02.md issues=0
 
 2026-07-02 07:59:22 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-02.md issues=0
+
+2026-07-03 00:19:57 | ingest | fcfe64e8-1198-42aa-8d04-a4225a64e130 | failed | WECHAT_CDP_URL is not configured.
+
+2026-07-03 00:22:15 | digest | 60cc45ea-1c8b-43b0-b86a-ee43209b0459 | skipped | source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz.md model=null warnings=1
+
+2026-07-03 00:22:15 | ingest | 60cc45ea-1c8b-43b0-b86a-ee43209b0459 | synced | source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz.md weknora=skipped
+
+2026-07-03 00:23:00 | query | openkb-pageindex-p2-1-evaluation | completed | output=knowledge-base/outputs/openkb-pageindex-p2-1-evaluation-2026-07-03.md source=knowledge-base/wiki/sources/chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz.md
+
+2026-07-03 00:24:26 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-03.md issues=0
+
+2026-07-03 00:38:33 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-03.md issues=0
+
+2026-07-03 00:38:58 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-03.md issues=0

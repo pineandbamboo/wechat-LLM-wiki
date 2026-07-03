@@ -48,6 +48,10 @@
 
 用户问：“根据我的知识库，帮我整理 LLM Wiki 和传统 RAG 的区别。”系统读取 Wiki 层，追溯 sources，生成答案并保存到 outputs。
 
+### 场景 H：Wiki 知识维护
+
+用户提交一篇新 source 后，系统不是只生成摘要，而是把新 source 中的概念和实体作为候选项沉淀下来。系统先生成可审查的维护计划，说明哪些 concept/entity 页面建议新建、更新、跳过或等待合并确认。低风险的新页面可以作为 low-confidence 草稿创建；概念/实体合并、改名、去重和置信度提升必须等待用户确认。
+
 ## 5. 非目标
 
 MVP 不做：
@@ -58,6 +62,9 @@ MVP 不做：
 - 完整前端 UI。
 - 多用户权限系统。
 - 自动发布内容到外部平台。
+- 默认启用云端文档解析、云 OCR、远程 LLM 或其它付费能力。
+- 静默批量改写 concept/entity 页面。
+- 把“无向量库”作为目标本身；外部检索系统可以作为下游 sink 存在。
 
 ## 6. 功能需求
 
@@ -132,6 +139,16 @@ ParsedItem 必须包含：
 - 更新 `wiki/log.md`
 - 可选创建 `wiki/concepts/` 和 `wiki/entities/`
 
+Wiki 编译器的增强阶段必须遵循：
+
+- LLM 可以生成 summary、key points、concept/entity candidates、related questions 和 confidence notes。
+- concept/entity candidates 必须有 evidence anchors、confidence 和 review status。
+- candidates 先进入 dry-run 维护计划；合并、改名、去重必须等待用户确认。
+- 个人写作只可作为用户立场来源，不参与外部事实的 source_count 或 high-confidence 自动晋升。
+- 高价值 query / synthesis 输出必须保存到 `knowledge-base/outputs/`。
+
+长文档可在文件 adapter 之后生成 `document_tree.json` 这类结构化目录树，用于后续 digest、查询和证据定位；它不能替代 RawPackage，也不能绕过本项目下载、归档和 hash 流程。
+
 ### F6 WeKnora 同步
 
 - 使用 WeKnora manual knowledge API 同步 Markdown。
@@ -150,6 +167,14 @@ ParsedItem 必须包含：
 - stale pages
 - WeKnora sync status
 
+### F8 Wiki-first 查询
+
+- 查询时先读取 `wiki/index.md`。
+- 定位相关 source/concept/entity/synthesis 页面。
+- 核心结论必须回到 `wiki/sources/` 或 RawPackage 证据层。
+- 输出必须包含 Confidence Notes。
+- 高价值答案必须持久化到 `knowledge-base/outputs/` 并写入 `wiki/log.md`。
+
 ## 7. 非功能需求
 
 - 所有网络请求 timeout 默认 20 秒。
@@ -159,6 +184,8 @@ ParsedItem 必须包含：
 - 所有生成内容必须可 git diff。
 - `.env` 管理密钥。
 - 支持离线运行 wiki lint。
+- 未配置 AI provider 或 sync sink 时，本地 Raw/Wiki 流程仍必须完成并记录 skipped/warnings。
+- 远程 AI、OCR、文档解析和 sync 能力必须显式配置，不能作为隐藏默认路径。
 
 ## 8. 成功标准
 
@@ -170,3 +197,5 @@ MVP 成功标准：
 4. `python scripts/wiki_lint.py` 能输出报告。
 5. 所有 source page 都可在 Obsidian 中浏览。
 6. WeKnora 中可检索同步后的 Markdown 内容。
+7. P2.1 完成后，新 source 可生成结构化 candidates 和 dry-run concept/entity 维护计划。
+8. Wiki-first query helper 能生成 source-grounded 输出并保存到 outputs。

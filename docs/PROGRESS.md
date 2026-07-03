@@ -1,6 +1,6 @@
 # Project Progress
 
-Last updated: 2026-07-02
+Last updated: 2026-07-03
 
 ## Current Phase
 
@@ -13,6 +13,8 @@ P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 
 2026-07-02 完成 P2-Digest core：source page、本地 Markdown 和 API text 可在 source page 落盘后运行 LLM-first digest pass。DeepSeek V4 Pro 通过 OpenAI-compatible API 接入；无 key 时使用 null/skipped provider，不阻断 RawPackage、source page 或 WeKnora skipped/sync。digest 回写 Summary、Key Points、Concepts Extracted、Entities Extracted、Evidence、Related Questions、Limitations 和 Confidence Notes，并写入 `digest_status`、`digest_model`、`digest_content_sha256`、`digest_generated_at`、`digest_warnings` 等 provenance frontmatter。候选 concept/entity 默认仅作为 low-confidence candidate，不自动创建正式高置信页面。
 
 P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 note/personal RawPackage，`type: personal-writing` 会保持个人写作语义；API `text` 字段作为内容输入，`note` 保持用户备注语义。DeepSeek API key 已改为通用 `ApiKeyCredentialProvider` 管理，支持 `DEEPSEEK_API_KEY`、`DEEPSEEK_API_KEY_FILE` 和默认 `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`，并要求 key 文件不允许 group/others 读取。对抗性审查已覆盖 key 脱敏、异常脱敏、本机路径不发送给外部 LLM、Raw 不变性、正式/临时 KB lint、真实 DeepSeek E2E digest。
+
+2026-07-03 基于 OpenKB / PageIndex 文章完成 P2.1 第一性原理审查，并形成文档决策：借鉴 OpenKB 的 Wiki-first 编译闭环和 PageIndex 的长文档结构化思想，但不照搬框架、不默认云服务、不接受 "No Vector DB" 教条、不允许 LLM 静默批量改写 concept/entity。P2.1 的真实下一步定义为 candidate lifecycle：结构化保存 digest candidates、实现 `ConceptEntityPlanner` dry-run、只允许 opt-in low-confidence safe creates、merge/rename/dedup/confidence promotion 必须 plan-only 等用户确认，并补 wiki-first query helper。决策记录见 `docs/P2_FIRST_PRINCIPLES_REVIEW.md`，文章评估见 `knowledge-base/outputs/openkb-pageindex-p2-1-evaluation-2026-07-03.md`。
 
 ## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
 
@@ -157,16 +159,17 @@ Implemented:
 Suggested task:
 
 ```text
-Extend document ingest beyond PDF, add authenticated-cookie UX for retrying credential-required platform ingests, or start P-Sync.1 after sync-layer design review.
-Keep URL ingest on the existing platform adapter pipeline, and avoid letting MarkItDown fetch external URLs directly.
+Start P2.1a/P2.1b: persist structured digest candidates and implement ConceptEntityPlanner dry-run.
+Keep Raw immutable, keep candidates low-confidence by default, and make merge/rename/dedup plan-only.
 ```
 
 Recommended scope:
 
-- Authenticated-cookie UX for platform credential update and item retry.
-- Document ingest hardening for DOCX/PPTX/XLSX/EPub/CSV/JSON/XML/ZIP.
-- MarkItDown missing/conversion failure UX and larger-file limits.
-- Bilibili audio transcription for videos without subtitle tracks.
+- P2.1a structured candidate storage with evidence anchors, confidence, review status, matched slug, and model/content hash provenance.
+- P2.1b `ConceptEntityPlanner` dry-run actions: create/update concept/entity, skip, needs_user_merge.
+- P2.1c opt-in low-confidence safe creates after planner output.
+- P2.1e wiki-first query helper that persists source-grounded outputs.
+- Later: document ingest hardening and long-document `document_tree.json` artifacts for PDFs/reports.
 - P-Sync.1 WeKnora-compatible sync layer migration after design review.
 - Keep live platform tests opt-in.
 
@@ -177,6 +180,7 @@ Recommended scope:
 - Non-PDF document real-sample verification and OCR/remote document understanding.
 - Bilibili audio transcription for videos without subtitle tracks.
 - Xiaohongshu/Douyin rich parsing.
-- Concept/entity LLM extraction.
+- Concept/entity candidate lifecycle: structured candidate persistence, planner, safe-create, and merge confirmation workflow.
+- Wiki-first query helper.
 - Full retry queue.
 - UI.

@@ -81,18 +81,19 @@ class TranscriptionProvider(Protocol):
 | Normalization —— 标题清洗 | ○ | — | — | 可选：LLM 规整脏标题（解决 weknora_sync 里的 title TODO） |
 | LLM Wiki —— **摘要/abstract** | ● | — | — | source page 与飞书 sink 的"摘要"字段来源 |
 | LLM Wiki —— **标签 tags / 分类** | ● | — | — | Obsidian 分类目录、飞书 tags、检索过滤 |
-| LLM Wiki —— **concept / entity 抽取** (P2.1) | ● | — | — | 现状规则占位；接 LLM 做结构化抽取（schema 输出） |
+| LLM Wiki —— **concept / entity 抽取** (P2.1) | ● | — | — | P2-Digest core 已能产出低置信 candidates；下一步是结构化 candidate lifecycle 和 dry-run planner |
 | LLM Wiki —— concept **自动双链** | ○ | — | — | 基于抽取出的 concept 生成 `[[双链]]`（对齐社区 Obsidian 工作流） |
 | QUESTIONS 匹配 (P2.2) | ○ | — | — | 关键词可先行；LLM 判定相关性更准 |
 | 矛盾/反证检测 (Contradictions) | ○ | — | — | 可选：LLM 跨 source 找冲突，写入 Counter Evidence |
 | Reflect 报告 (P2.4) | ● | — | — | 生成综述/报告需 LLM |
+| 长文档结构树 / 页范围摘要 | ○ | ○ | — | PageIndex-style artifact；本地解析优先，云 OCR/parser 显式开启，供 digest/query 定位证据 |
 | 翻译（非中文来源） | ○ | — | — | 可选 |
 
 ### 3.1 三句话总结需求集中点
 
 - **ASR 必需**的就三处：B 站无字幕、抖音、音视频文件。对应既有 `P4.3 Transcriber`（faster-whisper / FunASR）。
 - **视觉/OCR 必需**的两处：小红书图文、扫描/图片型 PDF 与图片文件。其余图片 OCR/描述都是可选增强。
-- **LLM 必需**的集中在 **Wiki 编译与增强**：摘要、标签、concept/entity 抽取、Reflect 报告。对应既有 `P2.1 / P2.2 / P2.4`。其余（标题清洗、双链、矛盾检测、翻译）为可选。
+- **LLM 必需**的集中在 **Wiki 编译与增强**：摘要、标签、concept/entity candidates、planner、Reflect 报告。对应既有 `P2.1 / P2.2 / P2.4`。其余（标题清洗、双链、矛盾检测、翻译）为可选。
 
 ## 4. provenance / 分层（关键合规要求）
 
@@ -137,7 +138,7 @@ AI_OCR_ENGINE=paddleocr
 
 1. **P-AI.1 provider 骨架**：建 `app/ai/`，定义三个 Protocol + registry + 全 `null` 实现。各调用点改成"有 provider 用之，否则占位"。不引入任何模型依赖。**验收：pytest 全绿，行为与现状一致。**
 2. **P-AI.2 ASR**（对应 P4.3）：faster-whisper/FunASR，接 B 站无字幕 / 抖音 / 音视频文件。opt-in 测试。
-3. **P-AI.3 LLM 增强**（对应 P2.1/P2.2/P2.4）：摘要、标签、concept/entity 结构化抽取、QUESTIONS 匹配、Reflect。结构化输出走 `schema`。
+3. **P-AI.3 LLM 增强**（对应 P2.1/P2.2/P2.4）：摘要、标签、concept/entity candidates、candidate planner、QUESTIONS 匹配、Reflect。结构化输出走 `schema`，merge/rename/dedup 只生成 plan。
 4. **P-AI.4 视觉/OCR**：本地 OCR 接小红书图文与扫描 PDF；`llm_vision` / Azure DI 作为显式开启的高质量选项。
 
 ## 7. 非目标

@@ -82,8 +82,67 @@ confidence: low
 tags: [source]
 graph-excluded: false
 generated_by: llm
+digest_status: pending
+digest_model: null
+digest_content_sha256: null
+digest_generated_at: null
+digest_warnings: []
+ai_enrichment: {}
 ---
 ```
+
+## 3.1 DigestCandidate
+
+Digest candidates are machine-readable review items generated from a source
+page. They are not durable concept/entity pages until accepted or safely
+created.
+
+```json
+{
+  "id": "source-slug:C1",
+  "kind": "concept|entity",
+  "name": "string",
+  "description": "string|null",
+  "evidence": ["E1"],
+  "confidence": "low|medium|high",
+  "matched_slug": "string|null",
+  "proposed_action": "create_concept|update_concept|create_entity|update_entity|skip|needs_user_merge|null",
+  "review_status": "candidate|accepted|rejected|merged",
+  "generated_by": "llm",
+  "model": "string|null",
+  "content_sha256": "string"
+}
+```
+
+Rules:
+
+- `confidence` defaults to `low`.
+- `evidence` must reference source-page evidence anchors.
+- personal-writing candidates are review-only and do not count as external fact support.
+- `needs_user_merge` must never be applied automatically.
+
+## 3.2 ConceptEntityPlan
+
+```json
+{
+  "source_slug": "string",
+  "created_at": "datetime",
+  "content_sha256": "string",
+  "actions": [
+    {
+      "candidate_id": "string",
+      "action": "create_concept|update_concept|create_entity|update_entity|skip|needs_user_merge",
+      "target_slug": "string|null",
+      "reason": "string",
+      "evidence": ["E1"],
+      "requires_confirmation": true
+    }
+  ]
+}
+```
+
+Actions that merge, rename, deduplicate, or promote confidence must set
+`requires_confirmation: true`.
 
 ## 4. ConceptPage frontmatter
 
@@ -101,6 +160,8 @@ domain_volatility: medium
 last_reviewed: ""
 tags: [concept]
 generated_by: llm
+review_status: candidate
+supporting_sources: []
 ---
 ```
 
@@ -119,6 +180,8 @@ source_count: 0
 confidence: low
 tags: [entity]
 generated_by: llm
+review_status: candidate
+supporting_sources: []
 ---
 ```
 

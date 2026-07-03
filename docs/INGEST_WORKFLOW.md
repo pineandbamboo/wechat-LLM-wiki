@@ -226,9 +226,14 @@ knowledge-base/wiki/sources/<slug>.md
 
 ### Step 11 Concepts / Entities
 
-MVP：规则占位即可。
+P2-Digest core：source page 落盘后可运行 LLM-first digest，生成 review-only 的 concept/entity candidates、evidence anchors、related questions、limitations 和 confidence notes。无 provider 时记录 skipped，不阻断 ingest。
 
-后续：接 LLM extractor。
+下一步不是静默改写 Wiki，而是 candidate lifecycle：
+
+```text
+LLM proposes -> rules validate -> planner emits dry-run plan -> safe creates may apply
+-> merge/rename/dedup/confidence promotion require user confirmation
+```
 
 概念抽取要求：
 
@@ -236,11 +241,25 @@ MVP：规则占位即可。
 - 每篇 source 最多 5-10 个概念。
 - 同义概念先检查 aliases。
 - 新概念 confidence 默认 low。
+- 每个 candidate 必须有 evidence anchor。
+- 个人写作的 candidate 只作 review-only，不参与外部 fact support。
 
 实体抽取要求：
 
 - 人物、机构、工具、论文、产品。
 - 避免把普通词当实体。
+- 只有对当前 source 足够核心，或未来大概率复用的实体，才进入 create/update plan。
+
+Planner 输出：
+
+- `create_concept`
+- `update_concept`
+- `create_entity`
+- `update_entity`
+- `skip`
+- `needs_user_merge`
+
+低风险新页面可以 opt-in 创建为 low-confidence 草稿；合并、改名、去重必须等待用户确认。
 
 ### Step 12 Questions
 

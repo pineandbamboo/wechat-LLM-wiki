@@ -89,9 +89,17 @@ python scripts/ingest_file.py ./example.pdf --tag pdf --note "本地 PDF 测试"
 python scripts/ingest_file.py ./note.md --tag note --note "用户备注"
 ```
 
-source page 落盘后会尝试运行 digest。默认配置使用 DeepSeek OpenAI-compatible API；未配置 key 时 digest 会标记为 `skipped`，source page 仍正常落盘和同步。
+source page 落盘后会尝试运行 digest。digest 走 OpenAI-compatible 模型接口；默认 profile 是 DeepSeek，也可以切到 OpenRouter、OpenAI-compatible gateway、本地 vLLM/Ollama 代理等。未配置 key 时 digest 会标记为 `skipped`，source page 仍正常落盘和同步。
 
-推荐把 key 放到本机 secret 文件，后续 GUI 可以写同一个位置：
+推荐把 key 放到本机 secret 文件，后续 GUI 可以写同一个位置。通用配置优先使用 `MODEL_API_KEY_FILE`：
+
+```bash
+mkdir -p ~/.config/wechat-LLM-wiki/secrets
+printf '%s\n' '你的模型 API Key' > ~/.config/wechat-LLM-wiki/secrets/model.api_key
+chmod 600 ~/.config/wechat-LLM-wiki/secrets/model.api_key
+```
+
+DeepSeek legacy 路径仍兼容：
 
 ```bash
 mkdir -p ~/.config/wechat-LLM-wiki/secrets
@@ -99,7 +107,17 @@ printf '%s\n' '你的 DeepSeek API Key' > ~/.config/wechat-LLM-wiki/secrets/deep
 chmod 600 ~/.config/wechat-LLM-wiki/secrets/deepseek.api_key
 ```
 
-也可以继续用环境变量或 `.env`：
+通用 OpenAI-compatible 配置示例：
+
+```bash
+DIGEST_PROVIDER=openai-compatible
+MODEL_PROVIDER=openrouter
+MODEL_API_KEY=...
+MODEL_BASE_URL=https://openrouter.ai/api/v1
+MODEL_NAME=openrouter/free-model
+```
+
+DeepSeek legacy 环境变量也继续可用：
 
 ```bash
 DIGEST_PROVIDER=deepseek
@@ -108,10 +126,17 @@ DEEPSEEK_BASE_URL=https://api.deepseek.com
 DIGEST_MODEL=deepseek-v4-pro
 ```
 
-如果想显式指定文件路径：
+如果想显式指定 key 文件路径：
 
 ```bash
+MODEL_API_KEY_FILE=/absolute/path/model.api_key
 DEEPSEEK_API_KEY_FILE=/absolute/path/to/deepseek.api_key
+```
+
+外部模型 live integration test 默认跳过，只会发送合成内容；需要本机显式开启：
+
+```bash
+RUN_MODEL_LIVE_TEST=1 pytest tests/integration/test_model_live_digest.py
 ```
 
 也可以对已有 source page 手动重跑 digest：

@@ -34,18 +34,18 @@ class NullDigestProvider:
         return DigestProviderResult(status="skipped", output=None, model=self.model, warnings=[self.reason])
 
 
-class DeepSeekDigestProvider:
-    name = "deepseek"
-
+class OpenAICompatibleDigestProvider:
     def __init__(
         self,
         *,
+        name: str,
         api_key: str | None,
         base_url: str,
         model: str,
         timeout_seconds: int = 60,
         client_factory: Callable[..., httpx.AsyncClient] = httpx.AsyncClient,
     ) -> None:
+        self.name = name
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -61,7 +61,7 @@ class DeepSeekDigestProvider:
                 status="skipped",
                 output=None,
                 model=self.model,
-                warnings=["DEEPSEEK_API_KEY is not configured"],
+                warnings=[f"{self.name} API key is not configured"],
             )
         payload = {
             "model": self.model,
@@ -90,7 +90,7 @@ class DeepSeekDigestProvider:
                     status="warning",
                     output=None,
                     model=self.model,
-                    warnings=["DeepSeek returned empty digest content"],
+                    warnings=[f"{self.name} returned empty digest content"],
                 )
             data = json.loads(content)
             return DigestProviderResult(status="success", output=DigestOutput.model_validate(data), model=self.model)
@@ -99,22 +99,42 @@ class DeepSeekDigestProvider:
                 status="warning",
                 output=None,
                 model=self.model,
-                warnings=[f"DeepSeek returned invalid JSON: {exc}"],
+                warnings=[f"{self.name} returned invalid JSON: {exc}"],
             )
         except ValidationError as exc:
             return DigestProviderResult(
                 status="warning",
                 output=None,
                 model=self.model,
-                warnings=[f"DeepSeek JSON failed digest schema validation: {exc}"],
+                warnings=[f"{self.name} JSON failed digest schema validation: {exc}"],
             )
         except Exception as exc:
             return DigestProviderResult(
                 status="warning",
                 output=None,
                 model=self.model,
-                warnings=[f"DeepSeek digest request failed: {_redact_secret(str(exc), self.api_key)}"],
+                warnings=[f"{self.name} digest request failed: {_redact_secret(str(exc), self.api_key)}"],
             )
+
+
+class DeepSeekDigestProvider(OpenAICompatibleDigestProvider):
+    def __init__(
+        self,
+        *,
+        api_key: str | None,
+        base_url: str,
+        model: str,
+        timeout_seconds: int = 60,
+        client_factory: Callable[..., httpx.AsyncClient] = httpx.AsyncClient,
+    ) -> None:
+        super().__init__(
+            name="deepseek",
+            api_key=api_key,
+            base_url=base_url,
+            model=model,
+            timeout_seconds=timeout_seconds,
+            client_factory=client_factory,
+        )
 
 
 def _extract_message_content(payload: dict) -> str:

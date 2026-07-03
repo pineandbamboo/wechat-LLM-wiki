@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     document_max_file_size_bytes: int = 50 * 1024 * 1024
 
     digest_provider: str = "deepseek"
+    model_provider: str | None = None
+    model_api_key: str | None = None
+    model_base_url: str | None = None
+    model_name: str | None = None
     deepseek_api_key: str | None = None
     deepseek_base_url: str = "https://api.deepseek.com"
     digest_model: str = "deepseek-v4-pro"

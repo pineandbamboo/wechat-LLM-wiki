@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -43,6 +45,29 @@ class DigestCandidate(BaseModel):
     description: str | None = None
     evidence: list[str] = Field(default_factory=list)
     confidence: str = "low"
+
+
+class StructuredDigestCandidate(BaseModel):
+    id: str
+    kind: Literal["concept", "entity"]
+    name: str
+    description: str | None = None
+    evidence: list[str] = Field(default_factory=list)
+    confidence: Literal["low", "medium", "high"] = "low"
+    matched_slug: str | None = None
+    proposed_action: Literal[
+        "create_concept",
+        "update_concept",
+        "create_entity",
+        "update_entity",
+        "skip",
+        "needs_user_merge",
+    ] | None = None
+    review_status: Literal["candidate", "accepted", "rejected", "merged"] = "candidate"
+    generated_by: str = "llm"
+    model: str | None = None
+    content_sha256: str
+    external_fact_support: bool = True
 
 
 class DigestOutput(BaseModel):

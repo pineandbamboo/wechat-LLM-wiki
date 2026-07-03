@@ -4,7 +4,7 @@ Last updated: 2026-07-03
 
 ## Current Phase
 
-**Phase: P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
+**Phase: P2.1 candidate lifecycle completed through P2.1e / P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
 P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成、credential-aware retry 和 cookie 作用域加固。P1.3 已跑通本地 PDF 和 PDF URL 的最小文件摄入闭环：输入分流、文件分类、RawPackage 原始文件归档、MarkItDownDocumentAdapter 本地转换、source page 编译和 WeKnora skipped/sync 状态。
 
@@ -15,6 +15,12 @@ P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 
 P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 note/personal RawPackage，`type: personal-writing` 会保持个人写作语义；API `text` 字段作为内容输入，`note` 保持用户备注语义。DeepSeek API key 已改为通用 `ApiKeyCredentialProvider` 管理，支持 `DEEPSEEK_API_KEY`、`DEEPSEEK_API_KEY_FILE` 和默认 `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`，并要求 key 文件不允许 group/others 读取。对抗性审查已覆盖 key 脱敏、异常脱敏、本机路径不发送给外部 LLM、Raw 不变性、正式/临时 KB lint、真实 DeepSeek E2E digest。
 
 2026-07-03 基于 OpenKB / PageIndex 文章完成 P2.1 第一性原理审查，并形成文档决策：借鉴 OpenKB 的 Wiki-first 编译闭环和 PageIndex 的长文档结构化思想，但不照搬框架、不默认云服务、不接受 "No Vector DB" 教条、不允许 LLM 静默批量改写 concept/entity。P2.1 的真实下一步定义为 candidate lifecycle：结构化保存 digest candidates、实现 `ConceptEntityPlanner` dry-run、只允许 opt-in low-confidence safe creates、merge/rename/dedup/confidence promotion 必须 plan-only 等用户确认，并补 wiki-first query helper。决策记录见 `docs/P2_FIRST_PRINCIPLES_REVIEW.md`，文章评估见 `knowledge-base/outputs/openkb-pageindex-p2-1-evaluation-2026-07-03.md`。
+
+2026-07-03 完成 P2.1a Structured Digest Candidates：digest 成功后会在 source frontmatter 写入 `digest_candidates` 机器可读列表，包含 candidate id、kind、name、description、evidence anchors、low confidence、exact matched slug、provisional action、review status、generated_by/model/content_sha256 provenance，以及 personal-writing 的 `external_fact_support: false`。无 provider/skipped 时保持 source page 有效并写入空候选列表；RawPackage 不变，Markdown 候选列表仍保留为人工阅读视图。
+
+2026-07-03 完成 P2.1b-e candidate lifecycle：新增 `ConceptEntityPlanner` dry-run，能从结构化候选和现有 concept/entity metadata 生成 `create/update/skip/needs_user_merge` 计划；新增 `scripts/wiki_candidates.py plan|apply-safe-creates`，safe-create 只创建 low-confidence candidate 草稿页，写 source provenance/evidence anchors，更新 index/log，并在命令层执行前后 lint gate；near duplicate/merge/rename/dedup/confidence promotion 均保持 plan-only；新增 `WikiQueryHelper` 与 `scripts/wiki_query.py`，按 index -> related pages -> source evidence 生成带 Confidence Notes 的 outputs 报告并写 log。
+
+2026-07-03 完成 P2.1b-e 对抗性审查：临时 KB smoke 覆盖 Raw hash 前后不变、safe-create 不应用 merge/update、near duplicate 输出 `needs_user_merge`、alias update 不创建新页、generic candidate 跳过、query 输出包含 source evidence 与 Confidence Notes。审查报告见 `knowledge-base/outputs/p2-1b-e-adversarial-review-2026-07-03.md`。
 
 ## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
 
@@ -159,16 +165,14 @@ Implemented:
 Suggested task:
 
 ```text
-Start P2.1a/P2.1b: persist structured digest candidates and implement ConceptEntityPlanner dry-run.
-Keep Raw immutable, keep candidates low-confidence by default, and make merge/rename/dedup plan-only.
+Start P2.2 QUESTIONS matching or harden P2.1 candidate lifecycle with real source samples.
+Keep Raw immutable, keep merge/rename/dedup plan-only, and keep query answers source-grounded.
 ```
 
 Recommended scope:
 
-- P2.1a structured candidate storage with evidence anchors, confidence, review status, matched slug, and model/content hash provenance.
-- P2.1b `ConceptEntityPlanner` dry-run actions: create/update concept/entity, skip, needs_user_merge.
-- P2.1c opt-in low-confidence safe creates after planner output.
-- P2.1e wiki-first query helper that persists source-grounded outputs.
+- P2.2 QUESTIONS matching from new source pages.
+- Real-sample P2.1 candidate lifecycle smoke on non-temporary source pages.
 - Later: document ingest hardening and long-document `document_tree.json` artifacts for PDFs/reports.
 - P-Sync.1 WeKnora-compatible sync layer migration after design review.
 - Keep live platform tests opt-in.
@@ -180,7 +184,6 @@ Recommended scope:
 - Non-PDF document real-sample verification and OCR/remote document understanding.
 - Bilibili audio transcription for videos without subtitle tracks.
 - Xiaohongshu/Douyin rich parsing.
-- Concept/entity candidate lifecycle: structured candidate persistence, planner, safe-create, and merge confirmation workflow.
-- Wiki-first query helper.
+- P2.2 QUESTIONS matching.
 - Full retry queue.
 - UI.

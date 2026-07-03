@@ -87,6 +87,7 @@ digest_model: null
 digest_content_sha256: null
 digest_generated_at: null
 digest_warnings: []
+digest_candidates: []
 ai_enrichment: {}
 ---
 ```
@@ -110,7 +111,8 @@ created.
   "review_status": "candidate|accepted|rejected|merged",
   "generated_by": "llm",
   "model": "string|null",
-  "content_sha256": "string"
+  "content_sha256": "string",
+  "external_fact_support": true
 }
 ```
 
@@ -118,7 +120,7 @@ Rules:
 
 - `confidence` defaults to `low`.
 - `evidence` must reference source-page evidence anchors.
-- personal-writing candidates are review-only and do not count as external fact support.
+- personal-writing candidates use `proposed_action: skip`, remain review-only, and set `external_fact_support: false`.
 - `needs_user_merge` must never be applied automatically.
 
 ## 3.2 ConceptEntityPlan
@@ -135,7 +137,12 @@ Rules:
       "target_slug": "string|null",
       "reason": "string",
       "evidence": ["E1"],
-      "requires_confirmation": true
+      "requires_confirmation": true,
+      "kind": "concept|entity",
+      "candidate_name": "string",
+      "description": "string|null",
+      "source_slug": "string",
+      "source_path": "string"
     }
   ]
 }

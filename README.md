@@ -120,6 +120,24 @@ DEEPSEEK_API_KEY_FILE=/absolute/path/to/deepseek.api_key
 python scripts/wiki_digest.py test.md --force
 ```
 
+digest 生成结构化候选后，可以先输出 concept/entity 维护计划：
+
+```bash
+python scripts/wiki_candidates.py plan test.md
+```
+
+只创建安全的新低置信草稿页时，显式使用 safe-create 命令；merge、rename、dedup 和 confidence promotion 仍只会留在计划中，等待人工确认：
+
+```bash
+python scripts/wiki_candidates.py apply-safe-creates test.md
+```
+
+Wiki-first 查询会先读本地 Wiki，再回到 source evidence，并把答案持久化到 outputs：
+
+```bash
+python scripts/wiki_query.py "这个知识库里有哪些待审阅的 digest candidates?"
+```
+
 API 也支持本地文件：
 
 ```bash

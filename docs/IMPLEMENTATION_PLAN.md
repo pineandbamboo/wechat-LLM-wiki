@@ -189,6 +189,8 @@ LLM proposes -> rules validate -> planner emits dry-run plan -> safe creates may
 
 #### P2.1a Structured Digest Candidates
 
+Status: implemented. Digest success now writes source-page frontmatter `digest_candidates` as machine-readable review items with candidate ids, kind, evidence anchors, confidence, exact existing-page slug match, provisional action, review status, model/content hash provenance, and personal-writing `external_fact_support: false`. Skipped/no-provider runs keep the source page valid with an empty candidate list.
+
 Persist digest candidates as machine-readable data, not only rendered Markdown sections.
 
 Fields:
@@ -213,6 +215,8 @@ Tests:
 
 #### P2.1b ConceptEntityPlanner
 
+Status: implemented. `ConceptEntityPlanner` reads source `digest_candidates`, existing concept/entity frontmatter and aliases, and emits a dry-run plan. Exact slug/title/alias matches become update actions, near duplicates become `needs_user_merge` with `requires_confirmation: true`, and generic or evidence-free candidates are skipped.
+
 Read source candidates plus existing concept/entity metadata and emit a dry-run plan.
 
 Actions:
@@ -233,6 +237,8 @@ Tests:
 
 #### P2.1c Safe Low-confidence Creates
 
+Status: implemented. `scripts/wiki_candidates.py apply-safe-creates <source>` is the opt-in command. It applies only non-confirmation `create_concept` / `create_entity` actions, creates low-confidence candidate pages with source provenance and evidence anchors, updates the index, appends the log, and runs lint gates before and after the write.
+
 Add an opt-in command/API to apply safe creates only.
 
 Rules:
@@ -244,9 +250,13 @@ Rules:
 
 #### P2.1d Merge / Rename / Dedup Plan-only
 
+Status: implemented for the P2.1 lifecycle boundary. Near duplicate candidates are emitted as `needs_user_merge` plan actions and are never applied by safe-create. Merge, rename, deduplication, and confidence promotion remain plan-only until explicit user confirmation.
+
 Concept/entity merge, rename, deduplication, and confidence promotion must output a plan and wait for user confirmation, matching `AGENTS.md`.
 
 #### P2.1e Wiki-first Query Helper
+
+Status: implemented. `scripts/wiki_query.py "<query>"` reads `wiki/index.md`, locates related wiki pages, grounds the answer in `wiki/sources/`, includes Confidence Notes, persists the answer under `knowledge-base/outputs/`, and appends `wiki/log.md`.
 
 Implement the query rule as code:
 

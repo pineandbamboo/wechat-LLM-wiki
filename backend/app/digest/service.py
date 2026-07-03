@@ -7,10 +7,11 @@ from pathlib import Path
 import yaml
 
 from app.digest.input import build_digest_input_from_markdown
-from app.digest.models import DigestCandidate, DigestInput, DigestOutput
+from app.digest.models import DigestCandidate, DigestInput, DigestOutput, StructuredDigestCandidate
 from app.digest.providers import DigestProvider
 from app.digest.registry import build_digest_provider
 from app.digest.validator import DigestValidator
+from app.utils.slug import make_slug
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,13 @@ def _apply_digest_frontmatter(
     if digest_input.is_personal_writing:
         data["source_type"] = "personal-writing"
     if output is not None:
+        structured_candidates = _structured_candidates(
+            output,
+            digest_input=digest_input,
+            frontmatter=data,
+            model=model,
+            content_sha256=content_sha256,
+        )
         existing_tags = data.get("tags") or []
         if not isinstance(existing_tags, list):
             existing_tags = [str(existing_tags)]
@@ -134,9 +142,107 @@ def _apply_digest_frontmatter(
                 "provider": "digest",
                 "model": model or "unknown",
                 "at": data["digest_generated_at"],
+                "candidate_count": len(structured_candidates),
             },
         }
+        data["digest_candidates"] = [
+            candidate.model_dump(mode="json") for candidate in structured_candidates
+        ]
+    elif "digest_candidates" not in data:
+        data["digest_candidates"] = []
     return data
+
+
+def _structured_candidates(
+    output: DigestOutput,
+    *,
+    digest_input: DigestInput,
+    frontmatter: dict,
+    model: str | None,
+    content_sha256: str,
+) -> list[StructuredDigestCandidate]:
+    source_slug = str(frontmatter.get("slug") or Path(digest_input.source_path).stem)
+    candidates: list[StructuredDigestCandidate] = []
+    for index, candidate in enumerate(output.concept_candidates, start=1):
+        candidates.append(
+            _structured_candidate(
+                candidate,
+                kind="concept",
+                candidate_id=f"{source_slug}:C{index}",
+                digest_input=digest_input,
+                model=model,
+                content_sha256=content_sha256,
+            )
+        )
+    for index, candidate in enumerate(output.entity_candidates, start=1):
+        candidates.append(
+            _structured_candidate(
+                candidate,
+                kind="entity",
+                candidate_id=f"{source_slug}:E{index}",
+                digest_input=digest_input,
+                model=model,
+                content_sha256=content_sha256,
+            )
+        )
+    return candidates
+
+
+def _structured_candidate(
+    candidate: DigestCandidate,
+    *,
+    kind: str,
+    candidate_id: str,
+    digest_input: DigestInput,
+    model: str | None,
+    content_sha256: str,
+) -> StructuredDigestCandidate:
+    matched_slug = _matched_existing_slug(candidate.name, kind=kind, source_path=Path(digest_input.source_path))
+    proposed_action = _proposed_action(
+        kind=kind,
+        matched_slug=matched_slug,
+        is_personal_writing=digest_input.is_personal_writing,
+    )
+    return StructuredDigestCandidate(
+        id=candidate_id,
+        kind=kind,
+        name=candidate.name,
+        description=candidate.description,
+        evidence=candidate.evidence,
+        confidence=candidate.confidence if candidate.confidence in {"low", "medium", "high"} else "low",
+        matched_slug=matched_slug,
+        proposed_action=proposed_action,
+        review_status="candidate",
+        generated_by="llm",
+        model=model or "unknown",
+        content_sha256=content_sha256,
+        external_fact_support=not digest_input.is_personal_writing,
+    )
+
+
+def _proposed_action(*, kind: str, matched_slug: str | None, is_personal_writing: bool) -> str:
+    if is_personal_writing:
+        return "skip"
+    if kind == "concept":
+        return "update_concept" if matched_slug else "create_concept"
+    return "update_entity" if matched_slug else "create_entity"
+
+
+def _matched_existing_slug(name: str, *, kind: str, source_path: Path) -> str | None:
+    wiki_root = _wiki_root_for_source(source_path)
+    if wiki_root is None:
+        return None
+    directory = wiki_root / ("concepts" if kind == "concept" else "entities")
+    slug = make_slug(name)
+    if slug and (directory / f"{slug}.md").exists():
+        return slug
+    return None
+
+
+def _wiki_root_for_source(source_path: Path) -> Path | None:
+    if source_path.parent.name == "sources" and source_path.parent.parent.name == "wiki":
+        return source_path.parent.parent
+    return None
 
 
 def _apply_digest_sections(body: str, output: DigestOutput, digest_input: DigestInput) -> str:

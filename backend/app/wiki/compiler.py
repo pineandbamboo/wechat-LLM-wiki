@@ -78,6 +78,9 @@ class WikiCompiler:
             "digest_model": None,
             "digest_content_sha256": None,
             "digest_generated_at": None,
+            "digest_warnings": [],
+            "digest_candidates": [],
+            "ai_enrichment": {},
         }
         body = {
             "content": content_text[:50000],

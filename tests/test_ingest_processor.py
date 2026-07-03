@@ -87,9 +87,12 @@ async def test_ingest_happy_path_with_weknora_skipped(isolated_app):
     assert fm["raw_sha256"] == result.raw_sha256
     assert fm["raw_package_path"] == result.raw_path
     assert fm["weknora_sync_status"] == "skipped"
+    assert fm["questions_checked_at"]
+    assert fm["question_matches"] == []
     assert "weknora_sync_error" not in fm
 
     log = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
+    assert f" | questions | {item.id} | completed | " in log
     assert f" | ingest | {item.id} | synced | " in log
 
 

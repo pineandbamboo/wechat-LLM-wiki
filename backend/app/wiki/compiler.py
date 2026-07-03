@@ -80,6 +80,8 @@ class WikiCompiler:
             "digest_generated_at": None,
             "digest_warnings": [],
             "digest_candidates": [],
+            "questions_checked_at": None,
+            "question_matches": [],
             "ai_enrichment": {},
         }
         body = {

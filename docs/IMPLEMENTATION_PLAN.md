@@ -268,6 +268,8 @@ Implement the query rule as code:
 
 ### P2.2 QUESTIONS 匹配
 
+Status: implemented. `QuestionMatcher` reads `wiki/QUESTIONS.md` open questions, performs deterministic keyword overlap against source pages, writes `questions_checked_at` and `question_matches` to source frontmatter, and exposes `scripts/wiki_questions.py check|check-all`. Ingest runs this check after digest and before sync.
+
 读取 QUESTIONS，基于关键词/LLM 判断新 source 是否相关。
 
 ### P2.3 Lint

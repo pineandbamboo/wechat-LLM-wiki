@@ -12,6 +12,7 @@ from app.ingest.raw_package import RawPackageManager
 from app.models.item import ItemStatus, Platform
 from app.repositories.items import ItemRepository
 from app.wiki.compiler import WikiCompiler
+from app.wiki.questions import QuestionMatcher
 from app.wiki.weknora_sync import WeKnoraSyncService
 
 class IngestProcessor:
@@ -27,6 +28,7 @@ class IngestProcessor:
         file_classifier: FileClassifier | None = None,
         file_downloader: HttpFileDownloader | None = None,
         digest: DigestService | None = None,
+        question_matcher: QuestionMatcher | None = None,
     ) -> None:
         self.repo = repo
         self.classifier = classifier or PlatformClassifier()
@@ -38,6 +40,7 @@ class IngestProcessor:
         self.file_classifier = file_classifier or FileClassifier()
         self.file_downloader = file_downloader or HttpFileDownloader()
         self.digest = digest or DigestService()
+        self.question_matcher = question_matcher or QuestionMatcher(root=self.compiler.root)
 
     async def process(self, item_id: str):
         item = self.repo.get(item_id)
@@ -107,6 +110,17 @@ class IngestProcessor:
                 item.id,
                 digest_result.status,
                 f"source={source_path.as_posix()} model={digest_result.model or 'null'} warnings={len(digest_result.warnings)}",
+            )
+            question_result = self.question_matcher.check_source(source_path, write=True)
+            item = self.repo.update(item.id, status=ItemStatus.questions_checked.value)
+            self.compiler.append_log(
+                "questions",
+                item.id,
+                "completed",
+                (
+                    f"source={source_path.as_posix()} matches={len(question_result.matches)} "
+                    f"open_questions={len(question_result.open_questions)}"
+                ),
             )
             result = await self.sync.sync_source_page(source_path)
             sync_error = result.error if result.status == "failed" else None

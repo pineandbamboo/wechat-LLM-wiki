@@ -88,6 +88,8 @@ digest_content_sha256: null
 digest_generated_at: null
 digest_warnings: []
 digest_candidates: []
+questions_checked_at: null
+question_matches: []
 ai_enrichment: {}
 ---
 ```
@@ -150,6 +152,28 @@ Rules:
 
 Actions that merge, rename, deduplicate, or promote confidence must set
 `requires_confirmation: true`.
+
+## 3.3 QuestionMatch
+
+Question matches are deterministic candidate links between a source page and
+open questions in `wiki/QUESTIONS.md`. They are not answers and do not resolve
+questions automatically.
+
+```json
+{
+  "id": "question-slug",
+  "question": "string",
+  "matched_terms": ["string"],
+  "score": 2,
+  "status": "candidate"
+}
+```
+
+Rules:
+
+- Matches are keyword candidates only.
+- Source pages record `questions_checked_at` even when no questions match.
+- Resolved-question movement still requires explicit review.
 
 ## 4. ConceptPage frontmatter
 

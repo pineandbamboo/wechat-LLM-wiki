@@ -4,7 +4,7 @@ Last updated: 2026-07-03
 
 ## Current Phase
 
-**Phase: P2.1 candidate lifecycle completed through P2.1e / P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
+**Phase: P2.2 QUESTIONS keyword matching implemented / P2.1 candidate lifecycle completed through P2.1e / P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
 P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成、credential-aware retry 和 cookie 作用域加固。P1.3 已跑通本地 PDF 和 PDF URL 的最小文件摄入闭环：输入分流、文件分类、RawPackage 原始文件归档、MarkItDownDocumentAdapter 本地转换、source page 编译和 WeKnora skipped/sync 状态。
 
@@ -21,6 +21,8 @@ P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 no
 2026-07-03 完成 P2.1b-e candidate lifecycle：新增 `ConceptEntityPlanner` dry-run，能从结构化候选和现有 concept/entity metadata 生成 `create/update/skip/needs_user_merge` 计划；新增 `scripts/wiki_candidates.py plan|apply-safe-creates`，safe-create 只创建 low-confidence candidate 草稿页，写 source provenance/evidence anchors，更新 index/log，并在命令层执行前后 lint gate；near duplicate/merge/rename/dedup/confidence promotion 均保持 plan-only；新增 `WikiQueryHelper` 与 `scripts/wiki_query.py`，按 index -> related pages -> source evidence 生成带 Confidence Notes 的 outputs 报告并写 log。
 
 2026-07-03 完成 P2.1b-e 对抗性审查：临时 KB smoke 覆盖 Raw hash 前后不变、safe-create 不应用 merge/update、near duplicate 输出 `needs_user_merge`、alias update 不创建新页、generic candidate 跳过、query 输出包含 source evidence 与 Confidence Notes。审查报告见 `knowledge-base/outputs/p2-1b-e-adversarial-review-2026-07-03.md`。
+
+2026-07-03 完成 P2.2 QUESTIONS keyword matching：新增 `QuestionMatcher`，读取 `wiki/QUESTIONS.md` 的 Open Questions，对 source page 做 deterministic keyword overlap，写入 `questions_checked_at` 与 `question_matches` frontmatter，并通过 `scripts/wiki_questions.py check|check-all` 支持手动检查。Ingest pipeline 在 digest 后、sync 前自动执行 question check 并写 log。当前版本只做候选匹配，不自动回答或移动 resolved questions；后续 LLM 判定可在 P-AI.3 增强。
 
 ## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
 
@@ -165,13 +167,13 @@ Implemented:
 Suggested task:
 
 ```text
-Start P2.2 QUESTIONS matching or harden P2.1 candidate lifecycle with real source samples.
-Keep Raw immutable, keep merge/rename/dedup plan-only, and keep query answers source-grounded.
+Harden P2.2 with richer real QUESTIONS samples or start P2.5 long-document structure planning.
+Keep Raw immutable, keep merge/rename/dedup plan-only, keep question matches candidate-only, and keep query answers source-grounded.
 ```
 
 Recommended scope:
 
-- P2.2 QUESTIONS matching from new source pages.
+- Real-sample P2.2 QUESTIONS matching with non-empty Open Questions.
 - Real-sample P2.1 candidate lifecycle smoke on non-temporary source pages.
 - Later: document ingest hardening and long-document `document_tree.json` artifacts for PDFs/reports.
 - P-Sync.1 WeKnora-compatible sync layer migration after design review.
@@ -184,6 +186,5 @@ Recommended scope:
 - Non-PDF document real-sample verification and OCR/remote document understanding.
 - Bilibili audio transcription for videos without subtitle tracks.
 - Xiaohongshu/Douyin rich parsing.
-- P2.2 QUESTIONS matching.
 - Full retry queue.
 - UI.

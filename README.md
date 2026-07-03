@@ -138,6 +138,12 @@ Wiki-first 查询会先读本地 Wiki，再回到 source evidence，并把答案
 python scripts/wiki_query.py "这个知识库里有哪些待审阅的 digest candidates?"
 ```
 
+也可以把已有 source page 和 `wiki/QUESTIONS.md` 中的开放问题做离线关键词匹配：
+
+```bash
+python scripts/wiki_questions.py check test.md --write
+```
+
 API 也支持本地文件：
 
 ```bash

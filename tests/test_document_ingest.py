@@ -72,6 +72,7 @@ async def test_ingest_local_pdf_payload_path(isolated_app, tmp_path):
     assert result.platform == "pdf"
     assert result.media_type == "pdf"
     assert result.title == "PDF Fixture"
+    assert result.sync_status == "skipped"
     assert result.weknora_sync_status == "skipped"
 
     raw_path = Path(result.raw_path)

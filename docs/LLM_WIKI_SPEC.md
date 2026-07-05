@@ -150,6 +150,8 @@ raw_sha256: "..."
 content_sha256: "..."
 processed: true
 parsing_status: success | partial | failed
+sync_status: pending | success | partial | failed | skipped | unchanged
+sync_targets: []
 weknora_sync_status: pending | success | failed | skipped
 weknora_knowledge_id: null
 confidence: low | medium | high
@@ -157,6 +159,10 @@ tags: [source, platform/wechat]
 graph-excluded: false
 ---
 ```
+
+`weknora_*` fields are legacy compatibility fields during the P-Sync migration.
+Generic publish state lives in `sync_status`, `sync_targets`, and
+`wiki/.sync/<slug>.json`.
 
 正文结构：
 

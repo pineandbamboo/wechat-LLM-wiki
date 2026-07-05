@@ -16,6 +16,8 @@ REQUIRED_SOURCE_FRONTMATTER_FIELDS = {
     "raw_sha256",
     "raw_package_path",
     "processed",
+    "sync_status",
+    "sync_targets",
     "weknora_sync_status",
 }
 
@@ -58,4 +60,6 @@ def test_source_frontmatter_required_fields_are_present(isolated_app):
     assert frontmatter["raw_sha256"] == "rawhash"
     assert frontmatter["raw_package_path"].endswith("raw/web/contract-pkg")
     assert frontmatter["processed"] is True
+    assert frontmatter["sync_status"] == "pending"
+    assert frontmatter["sync_targets"] == []
     assert frontmatter["weknora_sync_status"] == "pending"

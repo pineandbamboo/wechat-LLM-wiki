@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     weknora_base_url: str | None = None
     weknora_api_key: str | None = None
     weknora_knowledge_base_id: str | None = None
+    sync_sinks: str = ""
 
     archivebox_base_url: str | None = None
     archivebox_api_key: str | None = None

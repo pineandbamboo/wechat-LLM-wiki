@@ -68,6 +68,8 @@ class Item(BaseModel):
     raw_path: str | None = None
     raw_sha256: str | None = None
     source_page_path: str | None = None
+    sync_status: str | None = None
+    sync_detail: dict | None = None
     weknora_sync_status: str | None = None
     weknora_knowledge_id: str | None = None
     error_message: str | None = None

@@ -4,7 +4,7 @@ Last updated: 2026-07-03
 
 ## Current Phase
 
-**Phase: P2.2 QUESTIONS keyword matching implemented / P2.1 candidate lifecycle completed through P2.1e / P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
+**Phase: P-Sync.1 optional sink MVP implemented / P2.2 QUESTIONS keyword matching implemented / P2.1 candidate lifecycle completed through P2.1e / P2-Digest core completed / P1.3 minimal PDF document ingest completed / P1.2 Bilibili adapter completed / P1.1 WeChat adapter completed / P0 completed.**
 
 P0 最小闭环已经完成并通过测试。P1.1 微信公众号文章 adapter 增强已经完成 fixture-first parser、可配置多策略 fallback 和 Playwright browser fallback。P1.2 Bilibili adapter 已完成 metadata、字幕发现、字幕下载、`transcript.md` 生成、credential-aware retry 和 cookie 作用域加固。P1.3 已跑通本地 PDF 和 PDF URL 的最小文件摄入闭环：输入分流、文件分类、RawPackage 原始文件归档、MarkItDownDocumentAdapter 本地转换、source page 编译和 WeKnora skipped/sync 状态。
 
@@ -26,15 +26,17 @@ P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 no
 
 2026-07-03 完成 P2.2 QUESTIONS keyword matching：新增 `QuestionMatcher`，读取 `wiki/QUESTIONS.md` 的 Open Questions，对 source page 做 deterministic keyword overlap，写入 `questions_checked_at` 与 `question_matches` frontmatter，并通过 `scripts/wiki_questions.py check|check-all` 支持手动检查。Ingest pipeline 在 digest 后、sync 前自动执行 question check 并写 log。当前版本只做候选匹配，不自动回答或移动 resolved questions；后续 LLM 判定可在 P-AI.3 增强。
 
-## Architecture Design In Progress (branch: claude/modular-sync-layer-design)
+2026-07-03 完成 P-Sync.1 optional sink MVP：新增 `backend/app/sync/` 的 `WikiDocument`、`KnowledgeSink`、`SyncDispatcher`、registry 和 `.sync/<slug>.json` state store。`SYNC_SINKS` 默认空，MVP 不触碰 WeKnora 或其它外部服务；本地 Raw/Wiki 完成后记录 `sync_status: skipped`。WeKnora 降级为 `SYNC_SINKS=weknora` 才启用的可选 sink，processor 不再直接依赖 `WeKnoraSyncService`。items/source page 新增通用 `sync_status` / `sync_detail` / `sync_targets`，legacy `weknora_*` 字段暂时保留兼容；外部 sink id 进入 `.sync` state，不写入 source frontmatter。
 
-2026-06-26 在 main 基础上新建设计分支，**仅改设计文档，不写代码**，供后续 agent 接手：
+## Architecture Design / Migration In Progress
+
+2026-06-26 在 main 基础上新建设计分支，形成同步层和 AI 能力接口的设计文档：
 
 - `docs/SYNC_LAYER_REDESIGN.md`：把硬编码的 WeKnora 同步重构为可插拔多 sink 发布层（WeKnora / 飞书多维表格 / Obsidian vault / 其它检索引擎），定义 `WikiDocument`、`KnowledgeSink`、`SyncDispatcher`、sync-state 文件、items 表与 frontmatter 去 WeKnora 化、幂等 upsert 与重试。动机来自社区做法（一份内容多下游 sink + Obsidian 兼容 + 飞书归档）。
 - `docs/AI_CAPABILITY_INTERFACES.md`：梳理全管线对 LLM / 视觉(OCR) / 音频转写(ASR) 的需求落点，设计三类可插拔 provider（local-first 默认、远程显式开启、AI 产物分层标注）。ASR 必需于 B 站无字幕/抖音/音视频文件；OCR 必需于小红书图文与扫描 PDF；LLM 必需于摘要/标签/concept 抽取/Reflect。
 - `docs/IMPLEMENTATION_PLAN.md` 新增 P-Sync.1~4 与 P-AI.1~4 阶段；`docs/ARCHITECTURE.md` 的 "WeKnora Sync" 一节泛化为 "Sync / Publish Layer"。
 
-下一步：在该分支评审通过后，按 P-Sync.1 起步实现（先平迁 WeKnora，保证 pytest 等价）。
+下一步：P-Sync.1 MVP 已按“默认本地-only、WeKnora optional sink”落地；后续再做完整去 WeKnora 化迁移、旧 SQLite 兼容迁移测试、以及飞书/Obsidian 等新 sink。
 
 ## P0 Completed
 

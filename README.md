@@ -1,6 +1,6 @@
 # WeChat to LLM Wiki Ingestor
 
-把微信里的公众号文章、Bilibili 视频/专栏、小红书图文、抖音视频、普通网页链接，转成一个可离线备份、可追溯、可演化、可同步到 WeKnora 的 LLM Wiki。
+把微信里的公众号文章、Bilibili 视频/专栏、小红书图文、抖音视频、普通网页链接，转成一个可离线备份、可追溯、可演化、可选发布到 WeKnora 等下游的 LLM Wiki。
 
 本项目不是一个单纯的“爬虫”或“RAG Demo”。它的核心目标是搭建一条稳定的信息摄入管线：
 
@@ -13,7 +13,7 @@
   -> 正文/图文/视频/字幕/转写抽取
   -> 标准 Markdown
   -> LLM Wiki 编译：sources / concepts / entities / synthesis / QUESTIONS / log
-  -> WeKnora 同步：用于检索、问答和 Wiki Mode
+  -> Sync / Publish Layer：可选发布到 WeKnora、飞书、Obsidian 等下游
 ```
 
 ## 设计原则
@@ -24,7 +24,7 @@
 4. 矛盾必须显式标注。不同来源冲突时，记录到 `Counter Evidence`、`Contradictions`、`Confidence Notes`。
 5. 每次操作必须写日志。所有 ingest、query、reflect、lint、sync 操作写入 `knowledge-base/wiki/log.md`。
 6. 外部来源、个人笔记、AI 输出三者必须分层，避免“用自己的观点给自己背书”。
-7. WeKnora 是检索与问答引擎，不是唯一知识资产。本地 Markdown Wiki 是长期资产。
+7. WeKnora 等下游是可选发布目标，不是唯一知识资产。本地 Markdown Wiki 是长期资产。
 
 ## MVP 范围
 
@@ -36,7 +36,7 @@ POST /api/v1/items {url}
   -> 生成 raw 包
   -> 生成 source Markdown
   -> 写入 knowledge-base/wiki/sources/
-  -> 同步到 WeKnora manual knowledge API
+  -> 本地 Wiki 完成；可选发布到配置的 sync sink
 ```
 
 MVP 优先级：
@@ -90,6 +90,17 @@ python scripts/ingest_file.py ./note.md --tag note --note "用户备注"
 ```
 
 source page 落盘后会尝试运行 digest。digest 走 OpenAI-compatible 模型接口；默认 profile 是 DeepSeek，也可以切到 OpenRouter、OpenAI-compatible gateway、本地 vLLM/Ollama 代理等。未配置 key 时 digest 会标记为 `skipped`，source page 仍正常落盘和同步。
+
+Sync / Publish 层默认不启用任何外部 sink，MVP 会记录 `sync_status: skipped` 并继续完成本地 Raw/Wiki 流程。需要发布到 WeKnora 时显式启用：
+
+```bash
+SYNC_SINKS=weknora
+WEKNORA_BASE_URL=...
+WEKNORA_API_KEY=...
+WEKNORA_KNOWLEDGE_BASE_ID=...
+```
+
+每次发布状态会写入 `knowledge-base/wiki/.sync/<source-slug>.json`；source page 只保留聚合 `sync_status` / `sync_targets`，旧 `weknora_sync_status` 字段暂时保留兼容。
 
 推荐把 key 放到本机 secret 文件，后续 GUI 可以写同一个位置。通用配置优先使用 `MODEL_API_KEY_FILE`：
 
@@ -213,7 +224,8 @@ python scripts/wiki_lint.py --root ./knowledge-base
 ```text
 backend/                         FastAPI 后端
 backend/app/adapters/            平台解析器
-backend/app/wiki/                LLM Wiki 编译器、schema、lint、WeKnora sync
+backend/app/wiki/                LLM Wiki 编译器、schema、lint
+backend/app/sync/                可选 Sync / Publish sinks
 backend/app/ingest/              ingest 状态机、任务调度、RawPackage 生成
 knowledge-base/                  本地 LLM Wiki 示例目录
 prompts/                         给 Codex / LLM 的开发提示词

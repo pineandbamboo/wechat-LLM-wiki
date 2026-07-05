@@ -15,6 +15,8 @@
   "tags": ["string"],
   "raw_path": "string|null",
   "source_page_path": "string|null",
+  "sync_status": "string|null",
+  "sync_detail": {},
   "weknora_knowledge_id": "string|null",
   "error_message": "string|null",
   "retry_count": 0,
@@ -76,6 +78,8 @@ raw_sha256: ""
 content_sha256: ""
 processed: true
 parsing_status: success
+sync_status: pending
+sync_targets: []
 weknora_sync_status: pending
 weknora_knowledge_id: null
 confidence: low
@@ -93,6 +97,10 @@ question_matches: []
 ai_enrichment: {}
 ---
 ```
+
+`weknora_sync_status` / `weknora_knowledge_id` remain for compatibility during
+the sync MVP. New code should treat `sync_status`, `sync_targets`, and
+`knowledge-base/wiki/.sync/<slug>.json` as the generic publish-layer contract.
 
 ## 3.1 DigestCandidate
 

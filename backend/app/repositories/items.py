@@ -12,6 +12,8 @@ def _now() -> str:
 def _row_to_item(row) -> Item:
     data = dict(row)
     data["tags"] = json.loads(data.pop("tags_json") or "[]")
+    sync_detail_json = data.pop("sync_detail_json", None)
+    data["sync_detail"] = json.loads(sync_detail_json) if sync_detail_json else None
     error_details_json = data.pop("error_details_json", None)
     data["error_details"] = json.loads(error_details_json) if error_details_json else None
     if data.get("error_retryable") is not None:
@@ -36,9 +38,9 @@ class ItemRepository:
                 """
                 INSERT INTO items(
                     id, original_url, normalized_url, status, note, text, payload_path, source_hint,
-                    tags_json, weknora_sync_status, created_at, updated_at
+                    tags_json, sync_status, weknora_sync_status, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item_id,
@@ -50,6 +52,7 @@ class ItemRepository:
                     payload_path,
                     source_hint,
                     json.dumps(tags, ensure_ascii=False),
+                    "pending",
                     "pending",
                     now,
                     now,
@@ -70,6 +73,9 @@ class ItemRepository:
         if "error_details" in fields:
             details = fields.pop("error_details")
             fields["error_details_json"] = json.dumps(details, ensure_ascii=False) if details else None
+        if "sync_detail" in fields:
+            detail = fields.pop("sync_detail")
+            fields["sync_detail_json"] = json.dumps(detail, ensure_ascii=False) if detail else None
         if "error_retryable" in fields and fields["error_retryable"] is not None:
             fields["error_retryable"] = 1 if fields["error_retryable"] else 0
         fields["updated_at"] = _now()

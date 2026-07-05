@@ -53,7 +53,7 @@
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    Retrieval / QA Layer                      │
-│  WeKnora manual knowledge / search / RAG / Wiki Mode          │
+│  Optional sinks: WeKnora / Feishu / Obsidian / RAG engines     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -108,7 +108,8 @@ MVP 入口：
 - status
 - raw_path
 - source_page_path
-- weknora_knowledge_id
+- sync_status / sync_detail
+- legacy weknora status fields during migration
 - error_message
 - error_type
 - error_retryable
@@ -210,6 +211,8 @@ Adapter 必须只做“解析与抽取”，不直接写 Wiki，不直接同步 
 
 同步层不再写死 WeKnora，而是把一篇编译好的 source page 发布到任意多个**可插拔下游目标（sink）**：WeKnora、飞书多维表格、Obsidian vault、其它检索引擎等。
 
+MVP 实现边界：默认 `SYNC_SINKS` 为空，不触碰任何外部服务；本地 Raw/Wiki 成功后记录 `sync_status: skipped`。WeKnora 只是 `SYNC_SINKS=weknora` 时启用的可选 sink。
+
 职责：
 
 1. compiler 产出 `WikiDocument`（只含本地资产，不含外部引擎 ID）。
@@ -241,7 +244,7 @@ received
   -> questions_checked
   -> index_updated
   -> log_written
-  -> weknora_synced
+  -> sync_published
   -> indexed
 ```
 
@@ -256,7 +259,7 @@ failed
 - archived
 - parsed
 - transcribed
-- weknora_synced
+- sync_published
 
 不可重试但可人工修复状态：
 
@@ -280,7 +283,7 @@ API receives URL
   -> normalizer.to_markdown
   -> raw package hash
   -> wiki compiler
-  -> WeKnora sync
+  -> optional sync/publish
 ```
 
 ### File ingest
@@ -295,7 +298,7 @@ API receives file
   -> normalize
   -> raw package hash
   -> wiki compiler
-  -> WeKnora sync
+  -> optional sync/publish
 ```
 
 ### File URL ingest
@@ -312,7 +315,7 @@ API receives URL ending in PDF/DOCX/etc
   -> normalize
   -> raw package hash
   -> wiki compiler
-  -> WeKnora sync
+  -> optional sync/publish
 ```
 
 ### Text ingest

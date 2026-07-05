@@ -21,6 +21,7 @@ def test_root_ingest_and_get_item_routes(isolated_app):
         assert data["status"] == "received"
         assert data["source_hint"] == "web"
         assert data["payload_path"] == "tests/fixtures/wechat_accessible_article.html"
+        assert data["sync_status"] == "pending"
         assert data["weknora_sync_status"] == "pending"
 
         fetched = client.get(f"/items/{data['id']}")

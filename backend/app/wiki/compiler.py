@@ -34,8 +34,18 @@ class WikiCompiler:
             if not path.exists():
                 path.write_text(content, encoding="utf-8")
 
-    def compile_source(self, item: Item, parsed: ParsedItem, raw_path: Path, raw_sha256: str, weknora_status: str = "pending") -> Path:
+    def compile_source(
+        self,
+        item: Item,
+        parsed: ParsedItem,
+        raw_path: Path,
+        raw_sha256: str,
+        sync_status: str = "pending",
+        weknora_status: str | None = None,
+    ) -> Path:
         self.ensure_structure()
+        if weknora_status is not None:
+            sync_status = weknora_status
         slug = make_slug(parsed.title, fallback=item.id)
         target = self.wiki / "sources" / f"{slug}.md"
         if target.exists():
@@ -68,7 +78,9 @@ class WikiCompiler:
             "source_type": source_type,
             "processed": True,
             "parsing_status": "partial" if parsed.warnings else "success",
-            "weknora_sync_status": weknora_status,
+            "sync_status": sync_status,
+            "sync_targets": [],
+            "weknora_sync_status": sync_status,
             "weknora_knowledge_id": None,
             "confidence": "low",
             "tags": tags,
@@ -120,17 +132,40 @@ class WikiCompiler:
         knowledge_id: str | None = None,
         error: str | None = None,
     ) -> None:
+        self.update_sync_status(
+            source_path,
+            status,
+            targets=["weknora"] if status not in {"pending", "skipped"} else [],
+            legacy_weknora_status=status,
+            legacy_weknora_knowledge_id=knowledge_id,
+            error=error,
+        )
+
+    def update_sync_status(
+        self,
+        source_path: Path,
+        status: str,
+        targets: list[str] | None = None,
+        legacy_weknora_status: str | None = None,
+        legacy_weknora_knowledge_id: str | None = None,
+        error: str | None = None,
+    ) -> None:
         text = source_path.read_text(encoding="utf-8")
         if not text.startswith("---"):
             return
         _, fm_text, body = text.split("---", 2)
         data = yaml.safe_load(fm_text) or {}
-        data["weknora_sync_status"] = status
-        data["weknora_knowledge_id"] = knowledge_id
+        data["sync_status"] = status
+        data["sync_targets"] = targets or []
+        data["weknora_sync_status"] = legacy_weknora_status or status
+        data["weknora_knowledge_id"] = legacy_weknora_knowledge_id
         if error:
-            data["weknora_sync_error"] = error
-        elif "weknora_sync_error" in data:
-            data.pop("weknora_sync_error")
+            data["sync_error"] = error
+            if legacy_weknora_status == "failed":
+                data["weknora_sync_error"] = error
+        else:
+            data.pop("sync_error", None)
+            data.pop("weknora_sync_error", None)
         source_path.write_text(
             "---\n" + yaml.safe_dump(data, allow_unicode=True, sort_keys=False).strip() + "\n---" + body,
             encoding="utf-8",

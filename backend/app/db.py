@@ -18,6 +18,8 @@ ITEM_COLUMNS: dict[str, str] = {
     "raw_path": "TEXT",
     "raw_sha256": "TEXT",
     "source_page_path": "TEXT",
+    "sync_status": "TEXT",
+    "sync_detail_json": "TEXT",
     "weknora_sync_status": "TEXT",
     "weknora_knowledge_id": "TEXT",
     "error_message": "TEXT",

@@ -71,6 +71,9 @@ async def test_ingest_happy_path_with_weknora_skipped(isolated_app):
     assert result.raw_path
     assert result.raw_sha256
     assert result.source_page_path
+    assert result.sync_status == "skipped"
+    assert result.sync_detail is not None
+    assert result.sync_detail["overall"] == "skipped"
     assert result.weknora_sync_status == "skipped"
     assert result.error_message is None
 
@@ -86,10 +89,15 @@ async def test_ingest_happy_path_with_weknora_skipped(isolated_app):
     assert fm["type"] == "source"
     assert fm["raw_sha256"] == result.raw_sha256
     assert fm["raw_package_path"] == result.raw_path
+    assert fm["sync_status"] == "skipped"
+    assert fm["sync_targets"] == []
     assert fm["weknora_sync_status"] == "skipped"
     assert fm["questions_checked_at"]
     assert fm["question_matches"] == []
     assert "weknora_sync_error" not in fm
+    sync_state = kb / "wiki" / ".sync" / f"{source_path.stem}.json"
+    assert sync_state.exists()
+    assert json.loads(sync_state.read_text(encoding="utf-8"))["sinks"] == {}
 
     log = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
     assert f" | questions | {item.id} | completed | " in log
@@ -113,6 +121,7 @@ async def test_ingest_detects_duplicate_by_content_hash(isolated_app):
     assert first_result.status == ItemStatus.synced.value
     assert second_result.status == ItemStatus.duplicate.value
     assert second_result.source_page_path == first_result.source_page_path
+    assert second_result.sync_status == "skipped"
     assert second_result.weknora_sync_status == "skipped"
     log = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
     assert f" | duplicate_detected | {second.id} | duplicate | " in log

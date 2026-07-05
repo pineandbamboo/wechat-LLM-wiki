@@ -10,7 +10,7 @@ Codex 每次改动前必须先阅读：
 - `docs/INGEST_WORKFLOW.md`
 - `docs/WIKI_SCHEMA.md`
 
-不要先做 UI。不要先做复杂平台爬虫。先把状态机、本地 Raw/Wiki 写入、WeKnora 同步闭环跑通。
+不要先做 UI。不要先做复杂平台爬虫。先把状态机、本地 Raw/Wiki 写入、可选 Sync / Publish 闭环跑通。
 
 ## P0 — 最小可运行闭环
 
@@ -337,7 +337,9 @@ Borrow the PageIndex-style idea of long-document trees, but place it under docum
 
 ### P-Sync.1 接口与迁移
 
-建 `backend/app/sync/`（base/dispatcher/registry/state），把 WeKnora 平迁为第一个 sink；processor 改接 `SyncDispatcher`；items 表与 source frontmatter 去 WeKnora 化（改为聚合 `sync_status` + sync-state 文件）；附 SQLite migration。验收：现有 pytest 全绿，WeKnora 单 sink 行为不变。
+Status: MVP implemented. `backend/app/sync/` now provides base/dispatcher/registry/state plus an optional WeKnora sink. `SYNC_SINKS` defaults to empty, so the MVP completes local Raw/Wiki ingest with `sync_status: skipped` and no external WeKnora call. `processor` now calls `SyncDispatcher`; items/source pages carry generic `sync_status` / `sync_targets`, while legacy `weknora_*` fields remain for compatibility during this migration. `.sync/<slug>.json` stores sink-level results and external IDs.
+
+Remaining migration work: fully remove legacy WeKnora-specific item/frontmatter fields after compatibility review, add explicit migration tests for older SQLite files, and then add more sinks without changing processor.
 
 ### P-Sync.2 飞书 sink
 

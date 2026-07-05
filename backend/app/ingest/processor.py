@@ -11,9 +11,11 @@ from app.ingest.input_router import InputKind, InputRouter
 from app.ingest.raw_package import RawPackageManager
 from app.models.item import ItemStatus, Platform
 from app.repositories.items import ItemRepository
+from app.sync.base import WikiDocument
+from app.sync.dispatcher import SyncDispatcher
+from app.sync.registry import build_sync_dispatcher
 from app.wiki.compiler import WikiCompiler
 from app.wiki.questions import QuestionMatcher
-from app.wiki.weknora_sync import WeKnoraSyncService
 
 class IngestProcessor:
     def __init__(
@@ -23,7 +25,7 @@ class IngestProcessor:
         raw_manager: RawPackageManager | None = None,
         adapters: AdapterFactory | None = None,
         compiler: WikiCompiler | None = None,
-        sync: WeKnoraSyncService | None = None,
+        sync: SyncDispatcher | None = None,
         input_router: InputRouter | None = None,
         file_classifier: FileClassifier | None = None,
         file_downloader: HttpFileDownloader | None = None,
@@ -35,7 +37,7 @@ class IngestProcessor:
         self.raw_manager = raw_manager or RawPackageManager()
         self.adapters = adapters or AdapterFactory()
         self.compiler = compiler or WikiCompiler()
-        self.sync = sync or WeKnoraSyncService()
+        self.sync = sync or build_sync_dispatcher(root=self.compiler.root)
         self.input_router = input_router or InputRouter()
         self.file_classifier = file_classifier or FileClassifier()
         self.file_downloader = file_downloader or HttpFileDownloader()
@@ -93,6 +95,8 @@ class IngestProcessor:
                     item.id,
                     source_page_path=duplicate_source.as_posix(),
                     status=ItemStatus.duplicate.value,
+                    sync_status="skipped",
+                    sync_detail={"overall": "skipped", "targets": [], "results": []},
                     weknora_sync_status="skipped",
                 )
                 self.compiler.append_log(
@@ -122,18 +126,40 @@ class IngestProcessor:
                     f"open_questions={len(question_result.open_questions)}"
                 ),
             )
-            result = await self.sync.sync_source_page(source_path)
-            sync_error = result.error if result.status == "failed" else None
-            self.compiler.update_weknora_status(source_path, result.status, result.knowledge_id, sync_error)
-            final_status = ItemStatus.synced.value if result.status in {"success", "skipped"} else ItemStatus.failed.value
+            doc = WikiDocument.from_source_page(source_path)
+            outcome = await self.sync.publish(doc)
+            sync_error = outcome.error_summary() if outcome.overall in {"failed", "partial"} else None
+            weknora_result = outcome.result_for("weknora")
+            legacy_weknora_status = weknora_result.status if weknora_result else "skipped"
+            self.compiler.update_sync_status(
+                source_path,
+                outcome.overall,
+                outcome.target_names,
+                legacy_weknora_status=legacy_weknora_status,
+                legacy_weknora_knowledge_id=None,
+                error=sync_error,
+            )
+            final_status = (
+                ItemStatus.synced.value
+                if outcome.overall in {"success", "skipped", "unchanged", "partial"}
+                else ItemStatus.failed.value
+            )
             item = self.repo.update(
                 item.id,
-                weknora_sync_status=result.status,
-                weknora_knowledge_id=result.knowledge_id,
+                sync_status=outcome.overall,
+                sync_detail=outcome.to_dict(),
+                weknora_sync_status=legacy_weknora_status,
+                weknora_knowledge_id=None,
                 status=final_status,
                 error_message=sync_error,
             )
-            self.compiler.append_log("ingest", item.id, item.status, f"source={source_path.as_posix()} weknora={result.status}")
+            targets = ",".join(outcome.target_names) or "none"
+            self.compiler.append_log(
+                "ingest",
+                item.id,
+                item.status,
+                f"source={source_path.as_posix()} sync={outcome.overall} targets={targets} weknora={legacy_weknora_status}",
+            )
             return item
         except Exception as exc:
             is_adapter_error = isinstance(exc, AdapterError)
@@ -147,13 +173,20 @@ class IngestProcessor:
                     pass
             if source_path:
                 try:
-                    self.compiler.update_weknora_status(source_path, "failed", error=str(exc))
+                    self.compiler.update_sync_status(
+                        source_path,
+                        "failed",
+                        targets=[],
+                        legacy_weknora_status="failed",
+                        error=str(exc),
+                    )
                 except Exception:
                     pass
             self.compiler.append_log("ingest", item.id, ItemStatus.failed.value, str(exc))
             return self.repo.update(
                 item.id,
                 status=ItemStatus.failed.value,
+                sync_status="failed" if source_path else item.sync_status,
                 weknora_sync_status="failed" if source_path else item.weknora_sync_status,
                 error_message=str(exc),
                 error_type=error_type,

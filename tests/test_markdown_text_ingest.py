@@ -52,6 +52,7 @@ async def test_ingest_local_markdown_note_creates_raw_package_source_and_skipped
     assert result.platform == "note"
     assert result.media_type == "note"
     assert result.title == "Meeting Note"
+    assert result.sync_status == "skipped"
     assert result.weknora_sync_status == "skipped"
 
     raw_path = Path(result.raw_path)

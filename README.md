@@ -50,6 +50,8 @@ MVP 优先级：
 
 ## 快速启动
 
+需要 Python 3.10+（3.11+ 使用原生 `enum.StrEnum`，3.10 走 `app/compat.py` 的等价 backport）。
+
 ```bash
 cd backend
 python -m venv .venv

@@ -1,6 +1,8 @@
 # Project Progress
 
-Last updated: 2026-07-03
+Last updated: 2026-07-05
+
+2026-07-05 完成一轮全库质量加固（分支 `claude/quality-hardening`）：Python 3.10 兼容（`app/compat.py` StrEnum backport）；FastAPI startup 迁移到 lifespan；BaseAdapter 补全 `convert_text`/`convert_local`/`fetch_from_html_path` 接口，未支持操作返回结构化 `unsupported_operation` 错误，processor 移除全部 attr-defined type-ignore 并对 URL 必需路由增加 `missing_url` 早失败；SQLite 连接改为 commit+close（修复长驻服务句柄泄漏），`ItemRepository.update` 字段白名单校验，旧库 ALTER 迁移剥离 SQLite 不支持的约束；wiki/digest/sync 各处对损坏 frontmatter 容错降级；全部静默吞异常路径补 logging。119 测试保持全绿。
 
 ## Current Phase
 

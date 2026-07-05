@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from app.sync.base import KnowledgeSink, SyncOutcome, SyncResult, WikiDocument
 from app.sync.state import SyncStateStore
+
+logger = logging.getLogger(__name__)
 
 
 class SyncDispatcher:
@@ -34,6 +37,7 @@ class SyncDispatcher:
             try:
                 result = await sink.upsert(doc, prev)
             except Exception as exc:
+                logger.exception("sync sink %s failed for %s", sink.name, doc.slug)
                 result = SyncResult(sink=sink.name, status="failed", error=str(exc), retryable=True)
             if result.content_hash is None:
                 result.content_hash = doc.content_hash

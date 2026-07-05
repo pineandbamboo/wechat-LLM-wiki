@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
@@ -7,6 +8,9 @@ from app.models.parsed import ParsedItem
 from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
 from app.wiki.templates import source_page
+
+logger = logging.getLogger(__name__)
+
 
 class WikiCompiler:
     def __init__(self, root: Path | None = None) -> None:
@@ -118,9 +122,10 @@ class WikiCompiler:
                 continue
             try:
                 _, fm_text, _ = text.split("---", 2)
-            except ValueError:
+                data = yaml.safe_load(fm_text) or {}
+            except (ValueError, yaml.YAMLError):
+                logger.warning("skipping source page with malformed frontmatter: %s", source_path)
                 continue
-            data = yaml.safe_load(fm_text) or {}
             if data.get("content_sha256") == content_hash:
                 return source_path
         return None
@@ -153,8 +158,12 @@ class WikiCompiler:
         text = source_path.read_text(encoding="utf-8")
         if not text.startswith("---"):
             return
-        _, fm_text, body = text.split("---", 2)
-        data = yaml.safe_load(fm_text) or {}
+        try:
+            _, fm_text, body = text.split("---", 2)
+            data = yaml.safe_load(fm_text) or {}
+        except (ValueError, yaml.YAMLError):
+            logger.warning("cannot update sync status; malformed frontmatter in %s", source_path)
+            return
         data["sync_status"] = status
         data["sync_targets"] = targets or []
         data["weknora_sync_status"] = legacy_weknora_status or status

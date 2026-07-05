@@ -94,7 +94,10 @@ def _split_frontmatter(text: str) -> tuple[dict, str]:
     parts = text.split("---", 2)
     if len(parts) != 3:
         return {}, text
-    return yaml.safe_load(parts[1]) or {}, parts[2].lstrip("\n")
+    try:
+        return yaml.safe_load(parts[1]) or {}, parts[2].lstrip("\n")
+    except yaml.YAMLError:
+        return {}, text
 
 
 def _join_frontmatter(frontmatter: dict, body: str) -> str:

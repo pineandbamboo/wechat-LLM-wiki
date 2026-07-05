@@ -32,8 +32,9 @@ class WikiDocument:
             try:
                 _, fm_text, body = markdown.split("---", 2)
                 frontmatter = yaml.safe_load(fm_text) or {}
-            except ValueError:
+            except (ValueError, yaml.YAMLError):
                 frontmatter = {}
+                body = markdown
         title = str(frontmatter.get("title") or source_path.stem)
         if title == source_path.stem:
             for line in body.splitlines():

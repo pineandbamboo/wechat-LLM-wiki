@@ -1,3 +1,5 @@
+import json
+import logging
 import shutil
 from pathlib import Path
 from app.adapters.base import AdapterError
@@ -16,6 +18,9 @@ from app.sync.dispatcher import SyncDispatcher
 from app.sync.registry import build_sync_dispatcher
 from app.wiki.compiler import WikiCompiler
 from app.wiki.questions import QuestionMatcher
+
+logger = logging.getLogger(__name__)
+
 
 class IngestProcessor:
     def __init__(
@@ -60,20 +65,23 @@ class IngestProcessor:
                 text = route.text or ""
                 pkg.write_text("original.txt", text)
                 pkg.update_metadata(text_input_stored=True)
-                parsed = await adapter.convert_text(text, pkg.path, note=item.note)  # type: ignore[attr-defined]
+                parsed = await adapter.convert_text(text, pkg.path, note=item.note)
             elif route.kind == InputKind.file:
                 file_path, classification = self._archive_local_file(item.payload_path, pkg.path)
                 self._record_file_metadata(pkg.path, file_path, classification, source_kind="local_file")
-                parsed = await adapter.convert_local(file_path, pkg.path)  # type: ignore[attr-defined]
+                parsed = await adapter.convert_local(file_path, pkg.path)
             elif route.kind == InputKind.url and platform in {Platform.pdf, Platform.document}:
-                file_path = await self.file_downloader.download(item.original_url, pkg.path)  # type: ignore[arg-type]
+                url = self._require_url(route)
+                file_path = await self.file_downloader.download(url, pkg.path)
                 classification = self.file_classifier.classify_path(file_path)
                 self._record_file_metadata(pkg.path, file_path, classification, source_kind="url_download")
-                parsed = await adapter.convert_local(file_path, pkg.path, source_url=item.original_url)  # type: ignore[attr-defined,arg-type]
+                parsed = await adapter.convert_local(file_path, pkg.path, source_url=url)
             elif platform == Platform.wechat_article and item.payload_path:
-                parsed = await adapter.fetch_from_html_path(item.original_url, Path(item.payload_path), pkg.path)  # type: ignore[attr-defined,arg-type]
+                parsed = await adapter.fetch_from_html_path(
+                    self._require_url(route), Path(item.payload_path), pkg.path
+                )
             else:
-                parsed = await adapter.fetch(item.original_url, pkg.path)  # type: ignore[arg-type]
+                parsed = await adapter.fetch(self._require_url(route), pkg.path)
             item = self.repo.update(
                 item.id,
                 title=parsed.title,
@@ -166,11 +174,12 @@ class IngestProcessor:
             retryable = is_adapter_error and exc.retryable
             error_type = getattr(exc, "error_type", exc.__class__.__name__)
             error_details = getattr(exc, "details", None) or None
+            logger.exception("ingest failed for item %s", item.id)
             if pkg:
                 try:
                     self.raw_manager.save_failure(pkg, "process", exc, retryable=retryable)
                 except Exception:
-                    pass
+                    logger.exception("could not write failure.json for item %s", item.id)
             if source_path:
                 try:
                     self.compiler.update_sync_status(
@@ -181,7 +190,7 @@ class IngestProcessor:
                         error=str(exc),
                     )
                 except Exception:
-                    pass
+                    logger.exception("could not mark sync failure on %s", source_path)
             self.compiler.append_log("ingest", item.id, ItemStatus.failed.value, str(exc))
             return self.repo.update(
                 item.id,
@@ -193,6 +202,16 @@ class IngestProcessor:
                 error_retryable=retryable,
                 error_details=error_details,
             )
+
+    @staticmethod
+    def _require_url(route) -> str:
+        if not route.url:
+            raise AdapterError(
+                "A URL is required for this ingest route but none was provided.",
+                retryable=False,
+                error_type="missing_url",
+            )
+        return route.url
 
     def _classify_route(self, item, kind: InputKind) -> Platform:
         if kind == InputKind.file:
@@ -242,8 +261,6 @@ class IngestProcessor:
         pkg_metadata = raw_dir / "metadata.json"
         if not pkg_metadata.exists():
             return
-        import json
-
         data = json.loads(pkg_metadata.read_text(encoding="utf-8"))
         data.update(
             {

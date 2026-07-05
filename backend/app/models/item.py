@@ -1,7 +1,8 @@
 from datetime import datetime
-from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
+from app.compat import StrEnum
 from app.models.input_event import InputEvent
 
 class Platform(StrEnum):

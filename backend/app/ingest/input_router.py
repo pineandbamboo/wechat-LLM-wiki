@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from enum import StrEnum
 
+from app.compat import StrEnum
 from app.models.item import Item
 
 

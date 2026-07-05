@@ -61,6 +61,8 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
+启动后打开 `http://127.0.0.1:8000/` 即是内置 Web 控制台（无需构建步骤）：提交链接/文本摄入、查看条目状态与错误、失败重试、浏览 wiki 的 sources/concepts/entities/synthesis 与 index/overview/QUESTIONS/log、审阅 digest 候选并执行 plan / safe-create（合并、重命名、置信提升仍保持 plan-only，需人工确认）。
+
 微信公众号文章在普通抓取返回验证页时会按 `WECHAT_FETCH_STRATEGIES` 顺序 fallback。默认顺序是 `httpx,playwright_ephemeral,playwright_persistent,chrome_cdp`。macOS 会优先使用系统 Google Chrome；其他环境可在 `.env` 设置 `WECHAT_BROWSER_EXECUTABLE_PATH`，或执行 `python -m playwright install chromium` 安装浏览器运行时。
 
 可选兜底方式：

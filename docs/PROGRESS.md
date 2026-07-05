@@ -2,6 +2,8 @@
 
 Last updated: 2026-07-05
 
+2026-07-05 完成 MVP Web UI（分支 `claude/quality-hardening`）：FastAPI 直接托管零构建单页控制台（`backend/app/static/index.html`），覆盖摄入控制台（URL/文本提交、状态轮询、结构化错误、失败重试）、Wiki 浏览（sources/concepts/entities/synthesis + index/overview/QUESTIONS/log，轻量 Markdown 渲染与 wikilink 跳转）、digest 候选审阅（plan dry-run 与 safe-create；merge/rename/dedup/confidence promotion 保持 plan-only）。后端新增 `GET /items` 列表与 `/wiki` 只读+安全写 API（slug 校验 + resolve 包含性检查防路径穿越）。新增 7 个 API 测试，全量 124 通过；uvicorn 冒烟覆盖 text ingest → source page → wiki 读取 → plan 全链路。
+
 2026-07-05 完成一轮全库质量加固（分支 `claude/quality-hardening`）：Python 3.10 兼容（`app/compat.py` StrEnum backport）；FastAPI startup 迁移到 lifespan；BaseAdapter 补全 `convert_text`/`convert_local`/`fetch_from_html_path` 接口，未支持操作返回结构化 `unsupported_operation` 错误，processor 移除全部 attr-defined type-ignore 并对 URL 必需路由增加 `missing_url` 早失败；SQLite 连接改为 commit+close（修复长驻服务句柄泄漏），`ItemRepository.update` 字段白名单校验，旧库 ALTER 迁移剥离 SQLite 不支持的约束；wiki/digest/sync 各处对损坏 frontmatter 容错降级；全部静默吞异常路径补 logging。119 测试保持全绿。
 
 ## Current Phase

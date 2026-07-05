@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Wiki 控制台</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1c2126; --muted: #68737e;
+  --accent: #2563eb; --accent-soft: #eaf1fe; --ok: #16803c; --ok-soft: #e5f6ec;
+  --warn: #b45309; --warn-soft: #fdf1e0; --err: #b91c1c; --err-soft: #fdeaea;
+  --code-bg: #f1f3f5; --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a; --panel: #1d2126; --line: #30363d; --text: #e6e8ea; --muted: #9aa4ae;
+    --accent: #5b8def; --accent-soft: #1e2a41; --ok: #4ade80; --ok-soft: #14301f;
+    --warn: #fbbf24; --warn-soft: #35270c; --err: #f87171; --err-soft: #3a1414;
+    --code-bg: #262b31;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 24px; padding: 12px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: none; color: var(--muted); padding: 8px 14px; cursor: pointer;
+  border-radius: 8px; font-size: 14px; }
+nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+section.view { display: none; }
+section.view.active { display: block; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.split { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(320px, 4fr); gap: 16px; align-items: start; }
+.split3 { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .split, .split3 { grid-template-columns: 1fr; } }
+label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
+input[type=text], input[type=url], textarea, select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); font: inherit; }
+textarea { min-height: 88px; resize: vertical; }
+button.primary { background: var(--accent); color: #fff; border: 0; padding: 9px 18px;
+  border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; margin-top: 12px; }
+button.primary:disabled { opacity: .5; cursor: default; }
+button.ghost { background: none; border: 1px solid var(--line); color: var(--text);
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.mode-switch { display: flex; gap: 8px; margin-bottom: 4px; }
+.mode-switch button { flex: 1; padding: 8px; border: 1px solid var(--line); background: var(--bg);
+  color: var(--muted); border-radius: 8px; cursor: pointer; font: inherit; }
+.mode-switch button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--accent-soft); }
+tr.selected td { background: var(--accent-soft); }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--err-soft); color: var(--err); }
+.badge.info { background: var(--accent-soft); color: var(--accent); }
+.muted { color: var(--muted); }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 13px; word-break: break-all; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar .spacer { flex: 1; }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 8px;
+  opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 80vw; z-index: 20; }
+#toast.show { opacity: .95; }
+article.md { line-height: 1.75; overflow-wrap: break-word; }
+article.md h1 { font-size: 22px; } article.md h2 { font-size: 18px; margin-top: 28px;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+article.md h3 { font-size: 15px; }
+article.md code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+article.md pre { background: var(--code-bg); padding: 12px; border-radius: 8px; overflow-x: auto; }
+article.md pre code { background: none; padding: 0; }
+article.md blockquote { border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 14px; color: var(--muted); }
+article.md a { color: var(--accent); text-decoration: none; }
+article.md a:hover { text-decoration: underline; }
+article.md hr { border: 0; border-top: 1px solid var(--line); }
+.list-col { max-height: 72vh; overflow-y: auto; }
+.pagelist button { display: block; width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px solid var(--line); padding: 10px 8px; cursor: pointer; color: var(--text); font: inherit; }
+.pagelist button:hover, .pagelist button.active { background: var(--accent-soft); border-radius: 6px; }
+.pagelist .sub { font-size: 12px; color: var(--muted); }
+details.fm { margin-bottom: 14px; }
+details.fm pre { font-size: 12px; background: var(--code-bg); padding: 10px; border-radius: 8px; overflow-x: auto; }
+.empty { padding: 40px 0; text-align: center; color: var(--muted); }
+.notice { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLM Wiki 控制台</h1>
+  <nav id="tabs">
+    <button data-view="ingest" class="active">摄入</button>
+    <button data-view="wiki">Wiki</button>
+    <button data-view="candidates">候选审阅</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============ 摄入 ============ -->
+<section class="view active" id="view-ingest">
+  <div class="split">
+    <div>
+      <div class="panel" style="margin-bottom:16px">
+        <div class="mode-switch" id="ingestMode">
+          <button data-mode="url" class="active">链接</button>
+          <button data-mode="text">文本 / 笔记</button>
+        </div>
+        <form id="ingestForm">
+          <div data-for="url">
+            <label>URL（微信公众号 / B站 / 小红书 / 抖音 / 网页 / PDF 链接）</label>
+            <input type="url" id="f_url" placeholder="https://mp.weixin.qq.com/s/...">
+          </div>
+          <div data-for="text" style="display:none">
+            <label>正文文本</label>
+            <textarea id="f_text" placeholder="粘贴要入库的文本或笔记…"></textarea>
+          </div>
+          <label>备注 note（可选）</label>
+          <input type="text" id="f_note" placeholder="给这条内容加个说明">
+          <label>标签 tags（逗号分隔，可选）</label>
+          <input type="text" id="f_tags" placeholder="例如: ai, 投研">
+          <button class="primary" id="submitBtn" type="submit">提交并处理</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="toolbar">
+          <strong>最近条目</strong>
+          <span class="muted" id="pollHint"></span>
+          <span class="spacer"></span>
+          <select id="statusFilter" style="width:auto">
+            <option value="">全部状态</option>
+            <option value="synced">synced</option>
+            <option value="failed">failed</option>
+            <option value="duplicate">duplicate</option>
+          </select>
+          <button class="ghost" onclick="loadItems()">刷新</button>
+        </div>
+        <table id="itemTable"><thead>
+          <tr><th>标题 / 来源</th><th>平台</th><th>状态</th><th>时间</th></tr>
+        </thead><tbody></tbody></table>
+        <div class="empty" id="itemEmpty" style="display:none">还没有条目，提交一个链接试试。</div>
+      </div>
+    </div>
+    <div class="panel" id="itemDetail"><div class="empty">选择左侧条目查看详情</div></div>
+  </div>
+</section>
+
+<!-- ============ Wiki ============ -->
+<section class="view" id="view-wiki">
+  <div class="toolbar">
+    <select id="wikiKind" style="width:auto">
+      <option value="sources">Sources 来源</option>
+      <option value="concepts">Concepts 概念</option>
+      <option value="entities">Entities 实体</option>
+      <option value="synthesis">Synthesis 合成</option>
+      <option value="meta:index">Index 索引</option>
+      <option value="meta:overview">Overview 总览</option>
+      <option value="meta:questions">Questions 问题</option>
+      <option value="meta:log">Log 日志</option>
+    </select>
+    <button class="ghost" onclick="loadWiki()">刷新</button>
+  </div>
+  <div class="split3">
+    <div class="panel list-col"><div class="pagelist" id="wikiList"></div>
+      <div class="empty" id="wikiEmpty" style="display:none">暂无页面</div></div>
+    <div class="panel" id="wikiViewer"><div class="empty">选择左侧页面</div></div>
+  </div>
+</section>
+
+<!-- ============ 候选审阅 ============ -->
+<section class="view" id="view-candidates">
+  <div class="notice">安全边界：这里只允许「生成计划」和「安全创建低置信草稿页」。合并、重命名、去重、置信度提升
+    一律停留在计划中，需按 AGENTS.md 人工确认执行。</div>
+  <div class="toolbar">
+    <select id="candSource" style="min-width:320px;width:auto"></select>
+    <button class="ghost" onclick="loadCandidateSource()">查看候选</button>
+    <span class="spacer"></span>
+    <button class="ghost" id="planBtn" onclick="runPlan()" disabled>生成计划 (dry-run)</button>
+    <button class="primary" id="applyBtn" onclick="runApply()" disabled style="margin:0">应用安全创建</button>
+  </div>
+  <div class="panel" id="candPanel"><div class="empty">选择一个 source 页面查看 digest 候选</div></div>
+  <div class="panel" id="planPanel" style="margin-top:16px;display:none"></div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const API = "/api/v1";
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, ms = 2600) {
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), ms);
+}
+async function api(path, opts = {}) {
+  const resp = await fetch(API + path, {
+    headers: { "Content-Type": "application/json" }, ...opts });
+  if (!resp.ok) {
+    let detail = resp.statusText;
+    try { detail = (await resp.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return resp.json();
+}
+
+/* ---------- tabs ---------- */
+$("#tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll("section.view").forEach(v =>
+    v.classList.toggle("active", v.id === "view-" + btn.dataset.view));
+  if (btn.dataset.view === "wiki") loadWiki();
+  if (btn.dataset.view === "candidates") loadCandidateSources();
+});
+
+/* ---------- 摄入 ---------- */
+let ingestMode = "url";
+$("#ingestMode").addEventListener("click", (e) => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  ingestMode = btn.dataset.mode;
+  document.querySelectorAll("#ingestMode button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelector('[data-for="url"]').style.display = ingestMode === "url" ? "" : "none";
+  document.querySelector('[data-for="text"]').style.display = ingestMode === "text" ? "" : "none";
+});
+
+const TERMINAL = new Set(["synced", "failed", "duplicate", "skipped", "unsupported"]);
+const badgeClass = (s) => s === "failed" ? "err" : (s === "synced" ? "ok" : (TERMINAL.has(s) ? "warn" : "info"));
+
+let items = [], selectedItem = null, pollTimer = null;
+
+$("#ingestForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    note: $("#f_note").value.trim() || null,
+    tags: $("#f_tags").value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
+    process_now: true,
+  };
+  if (ingestMode === "url") {
+    const url = $("#f_url").value.trim();
+    if (!url) return toast("请输入 URL");
+    payload.url = url;
+  } else {
+    const text = $("#f_text").value.trim();
+    if (!text) return toast("请输入文本");
+    payload.text = text;
+  }
+  const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "处理中…";
+  try {
+    const item = await api("/ingest", { method: "POST", body: JSON.stringify(payload) });
+    toast(item.status === "failed" ? "处理失败：" + (item.error_message || "") : "已完成：" + item.status);
+    $("#f_url").value = ""; $("#f_text").value = "";
+    await loadItems(); selectItem(item.id);
+  } catch (err) { toast("提交失败：" + err.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = "提交并处理"; }
+});
+
+async function loadItems() {
+  const status = $("#statusFilter").value;
+  try { items = await api("/items?limit=100" + (status ? "&status=" + status : "")); }
+  catch (err) { toast("加载条目失败：" + err.message); return; }
+  const tb = $("#itemTable tbody"); tb.innerHTML = "";
+  $("#itemEmpty").style.display = items.length ? "none" : "";
+  for (const it of items) {
+    const tr = document.createElement("tr");
+    tr.className = "clickable" + (selectedItem === it.id ? " selected" : "");
+    tr.innerHTML = `
+      <td>${esc(it.title || it.original_url || (it.text ? it.text.slice(0, 40) + "…" : it.id))}<br>
+          <span class="muted" style="font-size:12px">${esc((it.original_url || "").slice(0, 60))}</span></td>
+      <td>${esc(it.platform || "-")}</td>
+      <td><span class="badge ${badgeClass(it.status)}">${esc(it.status)}</span></td>
+      <td class="muted" style="white-space:nowrap">${esc((it.updated_at || "").slice(5, 16).replace("T", " "))}</td>`;
+    tr.onclick = () => selectItem(it.id);
+    tb.appendChild(tr);
+  }
+  const active = items.some(it => !TERMINAL.has(it.status));
+  $("#pollHint").textContent = active ? "（有进行中的任务，自动刷新中）" : "";
+  if (active && !pollTimer) pollTimer = setInterval(loadItems, 3000);
+  if (!active && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+function selectItem(id) {
+  selectedItem = id;
+  const it = items.find(x => x.id === id);
+  document.querySelectorAll("#itemTable tbody tr").forEach((tr, i) =>
+    tr.classList.toggle("selected", items[i] && items[i].id === id));
+  if (!it) return;
+  const sourceSlug = it.source_page_path ? it.source_page_path.split("/").pop().replace(/\.md$/, "") : null;
+  $("#itemDetail").innerHTML = `
+    <h3 style="margin-top:0">${esc(it.title || "（未解析标题）")}</h3>
+    <dl class="kv">
+      <dt>状态</dt><dd><span class="badge ${badgeClass(it.status)}">${esc(it.status)}</span></dd>
+      <dt>平台</dt><dd>${esc(it.platform || "-")}</dd>
+      <dt>URL</dt><dd>${it.original_url ? `<a href="${esc(it.original_url)}" target="_blank" rel="noopener">${esc(it.original_url)}</a>` : "-"}</dd>
+      <dt>备注</dt><dd>${esc(it.note || "-")}</dd>
+      <dt>标签</dt><dd>${esc((it.tags || []).join(", ") || "-")}</dd>
+      <dt>Raw 包</dt><dd>${esc(it.raw_path || "-")}</dd>
+      <dt>Raw SHA256</dt><dd>${esc((it.raw_sha256 || "-").slice(0, 20))}${it.raw_sha256 ? "…" : ""}</dd>
+      <dt>Source 页</dt><dd>${esc(it.source_page_path || "-")}</dd>
+      <dt>Sync</dt><dd>${esc(it.sync_status || "-")}</dd>
+      <dt>错误类型</dt><dd>${esc(it.error_type || "-")}</dd>
+      <dt>错误信息</dt><dd style="color:${it.error_message ? "var(--err)" : "inherit"}">${esc(it.error_message || "-")}</dd>
+      <dt>可重试</dt><dd>${it.error_retryable === true ? "是" : it.error_retryable === false ? "否" : "-"}</dd>
+      <dt>ID</dt><dd class="muted">${esc(it.id)}</dd>
+    </dl>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      ${it.status === "failed" ? `<button class="ghost" onclick="retryItem('${esc(it.id)}')">重新处理</button>` : ""}
+      ${sourceSlug ? `<button class="ghost" onclick="openWikiPage('sources','${esc(sourceSlug)}')">查看 Source 页</button>` : ""}
+      ${sourceSlug ? `<button class="ghost" onclick="openCandidates('${esc(sourceSlug)}')">审阅候选</button>` : ""}
+    </div>`;
+}
+
+async function retryItem(id) {
+  toast("重新处理中…");
+  try { await api(`/items/${id}/process`, { method: "POST" }); toast("处理完成"); }
+  catch (err) { toast("处理失败：" + err.message, 5000); }
+  await loadItems(); selectItem(id);
+}
+$("#statusFilter").addEventListener("change", loadItems);
+
+/* ---------- markdown 渲染（轻量，先转义再变换） ---------- */
+function renderMd(src) {
+  const lines = String(src || "").split("\n");
+  let html = "", inCode = false, inList = false, inQuote = false;
+  const closeAll = () => {
+    if (inList) { html += "</ul>"; inList = false; }
+    if (inQuote) { html += "</blockquote>"; inQuote = false; }
+  };
+  const inline = (s) => esc(s)
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (_, slug, label) =>
+      `<a href="#" data-wikilink="${esc(slug.trim())}">${esc(label.trim())}</a>`)
+    .replace(/\[\[([^\]]+)\]\]/g, (_, slug) =>
+      `<a href="#" data-wikilink="${esc(slug.trim())}">${esc(slug.trim())}</a>`)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[^"(>])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  for (const raw of lines) {
+    if (raw.startsWith("```")) {
+      closeAll();
+      html += inCode ? "</code></pre>" : "<pre><code>";
+      inCode = !inCode; continue;
+    }
+    if (inCode) { html += esc(raw) + "\n"; continue; }
+    const h = raw.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { closeAll(); const n = h[1].length; html += `<h${n}>${inline(h[2])}</h${n}>`; continue; }
+    if (/^\s*[-*]\s+/.test(raw)) {
+      if (inQuote) { html += "</blockquote>"; inQuote = false; }
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${inline(raw.replace(/^\s*[-*]\s+/, ""))}</li>`; continue;
+    }
+    if (/^>\s?/.test(raw)) {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (!inQuote) { html += "<blockquote>"; inQuote = true; }
+      html += inline(raw.replace(/^>\s?/, "")) + "<br>"; continue;
+    }
+    if (/^(-{3,}|\*{3,})\s*$/.test(raw)) { closeAll(); html += "<hr>"; continue; }
+    closeAll();
+    if (raw.trim() === "") continue;
+    html += `<p>${inline(raw)}</p>`;
+  }
+  if (inCode) html += "</code></pre>";
+  closeAll();
+  return html;
+}
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest("a[data-wikilink]");
+  if (!a) return;
+  e.preventDefault();
+  const slug = a.dataset.wikilink;
+  for (const kind of ["sources", "concepts", "entities", "synthesis"]) {
+    try { await api(`/wiki/pages/${kind}/${encodeURIComponent(slug)}`); return openWikiPage(kind, slug); }
+    catch (err) { /* 试下一个分区 */ }
+  }
+  toast("未找到页面：" + slug);
+});
+
+/* ---------- Wiki ---------- */
+let wikiPages = [], wikiActiveSlug = null;
+async function loadWiki() {
+  const sel = $("#wikiKind").value;
+  $("#wikiList").innerHTML = ""; $("#wikiEmpty").style.display = "none";
+  if (sel.startsWith("meta:")) {
+    const name = sel.slice(5);
+    try {
+      const page = await api("/wiki/meta/" + name);
+      $("#wikiViewer").innerHTML = page.missing
+        ? '<div class="empty">该页面尚未生成</div>'
+        : `<article class="md">${renderMd(page.body)}</article>`;
+    } catch (err) { toast("加载失败：" + err.message); }
+    return;
+  }
+  try {
+    const data = await api("/wiki/pages?kind=" + sel);
+    wikiPages = data.pages;
+  } catch (err) { toast("加载失败：" + err.message); return; }
+  $("#wikiEmpty").style.display = wikiPages.length ? "none" : "";
+  const box = $("#wikiList");
+  for (const p of wikiPages) {
+    const b = document.createElement("button");
+    b.dataset.slug = p.slug;
+    b.innerHTML = `${esc(p.title)}<br><span class="sub">${esc(p.slug)}
+      ${p.digest_status ? " · digest:" + esc(p.digest_status) : ""}
+      ${p.candidate_count ? " · 候选 " + p.candidate_count : ""}</span>`;
+    b.onclick = () => openWikiPage(sel, p.slug);
+    box.appendChild(b);
+  }
+}
+async function openWikiPage(kind, slug) {
+  document.querySelector('#tabs button[data-view="wiki"]').click();
+  if ($("#wikiKind").value !== kind) { $("#wikiKind").value = kind; await loadWiki(); }
+  wikiActiveSlug = slug;
+  document.querySelectorAll("#wikiList button").forEach(b =>
+    b.classList.toggle("active", b.dataset.slug === slug));
+  try {
+    const page = await api(`/wiki/pages/${kind}/${encodeURIComponent(slug)}`);
+    const fmKeys = ["platform","source_url","author","published_at","collected_at","confidence",
+      "parsing_status","digest_status","digest_model","sync_status","source_type","generated_by","tags"];
+    const fm = page.frontmatter || {};
+    const rows = fmKeys.filter(k => fm[k] != null && String(fm[k]) !== "")
+      .map(k => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(fm[k]) ? fm[k].join(", ") : fm[k])}</dd>`).join("");
+    $("#wikiViewer").innerHTML = `
+      <h2 style="margin-top:0">${esc(page.title)}</h2>
+      <details class="fm"><summary class="muted">页面元数据</summary>
+        <dl class="kv" style="margin-top:8px">${rows}</dl></details>
+      <article class="md">${renderMd(page.body)}</article>`;
+  } catch (err) { toast("加载页面失败：" + err.message); }
+}
+$("#wikiKind").addEventListener("change", loadWiki);
+
+/* ---------- 候选审阅 ---------- */
+let candSlug = null;
+async function loadCandidateSources() {
+  let data;
+  try { data = await api("/wiki/pages?kind=sources"); }
+  catch (err) { return toast("加载失败：" + err.message); }
+  const sel = $("#candSource");
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— 选择 source 页面 —</option>';
+  for (const p of data.pages) {
+    const opt = document.createElement("option");
+    opt.value = p.slug;
+    opt.textContent = `${p.title}${p.candidate_count ? `（候选 ${p.candidate_count}）` : "（无候选）"}`;
+    sel.appendChild(opt);
+  }
+  if (prev) sel.value = prev;
+}
+async function loadCandidateSource() {
+  candSlug = $("#candSource").value || null;
+  $("#planPanel").style.display = "none";
+  $("#planBtn").disabled = $("#applyBtn").disabled = !candSlug;
+  if (!candSlug) { $("#candPanel").innerHTML = '<div class="empty">选择一个 source 页面查看 digest 候选</div>'; return; }
+  try {
+    const page = await api(`/wiki/pages/sources/${encodeURIComponent(candSlug)}`);
+    const cands = (page.frontmatter || {}).digest_candidates || [];
+    if (!cands.length) {
+      $("#candPanel").innerHTML = '<div class="empty">该页面没有 digest 候选（digest 可能被跳过或尚未运行）</div>';
+      return;
+    }
+    $("#candPanel").innerHTML = `<table><thead><tr>
+      <th>ID</th><th>类型</th><th>名称</th><th>置信</th><th>建议动作</th><th>说明</th><th>证据</th>
+      </tr></thead><tbody>` + cands.map(c => `<tr>
+        <td class="muted">${esc(c.id)}</td>
+        <td>${esc(c.kind)}</td>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td><span class="badge ${c.confidence === "high" ? "ok" : c.confidence === "medium" ? "warn" : "info"}">${esc(c.confidence)}</span></td>
+        <td>${esc(c.proposed_action || "-")}</td>
+        <td>${esc(c.description || "-")}</td>
+        <td class="muted">${esc((c.evidence || []).join(", "))}</td>
+      </tr>`).join("") + "</tbody></table>";
+  } catch (err) { toast("加载候选失败：" + err.message); }
+}
+function openCandidates(slug) {
+  document.querySelector('#tabs button[data-view="candidates"]').click();
+  loadCandidateSources().then(() => { $("#candSource").value = slug; loadCandidateSource(); });
+}
+function renderPlan(plan, extra) {
+  const rows = plan.actions.map(a => `<tr>
+    <td>${esc(a.kind)}</td><td><strong>${esc(a.candidate_name)}</strong></td>
+    <td>${esc(a.action)}${a.target_slug ? " → " + esc(a.target_slug) : ""}</td>
+    <td>${a.requires_confirmation ? '<span class="badge warn">需人工确认</span>' : '<span class="badge ok">安全</span>'}</td>
+    <td class="muted">${esc(a.reason)}</td></tr>`).join("");
+  $("#planPanel").style.display = "";
+  $("#planPanel").innerHTML = `<strong>计划（dry-run）</strong>
+    <table style="margin-top:10px"><thead><tr>
+      <th>类型</th><th>候选</th><th>动作</th><th>安全性</th><th>原因</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="5" class="muted">无动作</td></tr>'}</tbody></table>${extra || ""}`;
+}
+async function runPlan() {
+  if (!candSlug) return;
+  $("#planBtn").disabled = true;
+  try {
+    const res = await api("/wiki/candidates/plan", { method: "POST",
+      body: JSON.stringify({ source_slug: candSlug }) });
+    renderPlan(res.plan, `<p class="muted" style="font-size:12px">计划已保存：${esc(res.output)}</p>`);
+  } catch (err) { toast("生成计划失败：" + err.message, 5000); }
+  finally { $("#planBtn").disabled = false; }
+}
+async function runApply() {
+  if (!candSlug) return;
+  if (!confirm("只会创建「安全」的低置信草稿页；合并/重命名/置信提升不会执行。继续？")) return;
+  $("#applyBtn").disabled = true;
+  try {
+    const res = await api("/wiki/candidates/apply-safe-creates", { method: "POST",
+      body: JSON.stringify({ source_slug: candSlug }) });
+    const created = res.created.length
+      ? "<ul>" + res.created.map(p => `<li>${esc(p)}</li>`).join("") + "</ul>"
+      : '<p class="muted">没有可安全创建的页面（可能已存在或均需人工确认）。</p>';
+    renderPlan(res.plan, `<p><strong>已创建 ${res.created.length} 个草稿页：</strong></p>${created}`);
+    toast(`安全创建完成：新建 ${res.created.length}，跳过 ${res.skipped.length}`);
+  } catch (err) { toast("应用失败：" + err.message, 6000); }
+  finally { $("#applyBtn").disabled = false; }
+}
+$("#candSource").addEventListener("change", loadCandidateSource);
+
+/* ---------- 启动 ---------- */
+loadItems();
+</script>
+</body>
+</html>

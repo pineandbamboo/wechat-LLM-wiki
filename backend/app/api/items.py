@@ -38,6 +38,10 @@ async def ingest_item(request: Request, payload: CreateItemRequest) -> Item:
 async def create_item(request: Request, payload: CreateItemRequest) -> Item:
     return await _create_item(request, payload)
 
+@router.get("", response_model=list[Item])
+def list_items(status: str | None = None, limit: int = 50) -> list[Item]:
+    return repo.list(status=status, limit=max(1, min(limit, 200)))
+
 @router.get("/{item_id}", response_model=Item)
 def get_item(item_id: str) -> Item:
     try:

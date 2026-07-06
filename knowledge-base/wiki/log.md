@@ -101,3 +101,15 @@ graph-excluded: true
 2026-07-06 04:45:41 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
 
 2026-07-06 04:45:41 | safe_create | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz created=6
+
+2026-07-06 08:08:41 | plan | system | completed | source=xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f output=../knowledge-base/outputs/concept-entity-plan-xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f-2026-07-06.json
+
+2026-07-06 08:21:05 | digest | xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f | success | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md model=deepseek-v4-pro warnings=11
+
+2026-07-06 08:21:24 | digest | xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f | success | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md model=deepseek-v4-pro warnings=27
+
+2026-07-06 08:33:23 | digest | xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f | success | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md model=deepseek-v4-pro warnings=18
+
+2026-07-06 08:54:38 | plan | system | completed | source=xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f output=../knowledge-base/outputs/concept-entity-plan-xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f-2026-07-06.json
+
+2026-07-06 08:54:38 | safe_create | system | completed | source=xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f created=94

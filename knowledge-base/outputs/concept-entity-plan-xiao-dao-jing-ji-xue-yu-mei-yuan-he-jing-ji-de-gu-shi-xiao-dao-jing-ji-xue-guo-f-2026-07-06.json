@@ -1,178 +1,1862 @@
 {
   "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
   "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-  "created_at": "2026-07-06T03:48:33.638927+00:00",
-  "content_sha256": "e416c7afabff263c74a942fede328955c9d9c7f0fdd78d232802f5ef8dc097ee",
+  "created_at": "2026-07-06T08:54:38.442391+00:00",
+  "content_sha256": "b00a81db8706ced23a11ad40e67b649585c9d267101d298b25fabba9e370f6d2",
   "actions": [
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C1",
       "action": "create_concept",
-      "target_slug": "zi-ben-yu-sheng-chan-li",
+      "target_slug": "ao-di-li-jing-ji-xue-pai-yu-kai-en-si-zhu-yi-zhi-zheng",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E164",
-        "E169",
-        "E179"
+        "E1-53",
+        "E1-54"
       ],
       "requires_confirmation": false,
       "kind": "concept",
-      "candidate_name": "资本与生产力",
-      "description": "通过制造工具（如渔网）提高生产效率，进而促进经济增长。",
+      "candidate_name": "奥地利经济学派与凯恩斯主义之争",
+      "description": "推荐序对比两者，认为凯恩斯主义为政府干预提供借口，破坏市场自我调节能力。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C2",
-      "action": "create_concept",
-      "target_slug": "chu-xu-yu-jie-dai",
-      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "action": "needs_user_merge",
+      "target_slug": "liang-hua-kuan-song",
+      "reason": "candidate is near an existing page and requires merge/dedup review",
       "evidence": [
-        "E184",
-        "E241"
+        "E1-75",
+        "E1-76",
+        "E1-77"
       ],
-      "requires_confirmation": false,
+      "requires_confirmation": true,
       "kind": "concept",
-      "candidate_name": "储蓄与借贷",
-      "description": "生产剩余带来储蓄，储蓄通过借贷转化为投资，推动经济扩张。",
+      "candidate_name": "量化宽松政策",
+      "description": "珍藏版序言定义为印钞的委婉说法，通过购买资产压低利率，制造虚假繁荣。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C3",
       "action": "create_concept",
-      "target_slug": "kai-en-si-zhu-yi-pi-pan",
+      "target_slug": "jing-ji-gan-yu-de-kun-jing",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E53",
-        "E54",
-        "E95"
+        "E1-55",
+        "E1-56"
       ],
       "requires_confirmation": false,
       "kind": "concept",
-      "candidate_name": "凯恩斯主义批判",
-      "description": "指出凯恩斯主义鼓励政府干预和印钞，导致通货膨胀和经济失衡。",
+      "candidate_name": "经济干预的困境",
+      "description": "政府主导投资可能陷入两难：不加息则通胀，加息则打击民营企业，反而加速通胀。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C4",
       "action": "create_concept",
-      "target_slug": "liang-hua-kuan-song",
+      "target_slug": "yu-ben-wei-huo-bi-yin-yu",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E75",
-        "E78"
+        "E1-4",
+        "E1-35"
       ],
       "requires_confirmation": false,
       "kind": "concept",
-      "candidate_name": "量化宽松",
-      "description": "美联储通过购买债券大量印钞，人为压低利率，制造虚假繁荣，长期有害。",
+      "candidate_name": "鱼本位货币隐喻",
+      "description": "本书以鱼作为货币象征，贯穿岛屿经济故事，解释复杂经济学原理。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C5",
+      "action": "create_concept",
+      "target_slug": "kai-en-si-jing-ji-xue-er-yuan-xing",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-7",
+        "E2-21"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "凯恩斯经济学二元性",
+      "description": "凯恩斯提出微观经济和宏观经济遵循不同规律，类似量子力学的两套规则，将简单经济现象复杂化，为政府干预提供理论依据。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C6",
+      "action": "create_concept",
+      "target_slug": "ao-di-li-xue-pai-jing-ji-zhou-qi-li-lun",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-11"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "奥地利学派经济周期理论",
+      "description": "经济衰退是对繁荣期人为低利率导致错误投资的必要补偿，政府刺激只会推迟并加剧危机。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C7",
+      "action": "create_concept",
+      "target_slug": "zheng-fu-tong-huo-peng-zhang-pian-hao",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-32",
+        "E2-35"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "政府通货膨胀偏好",
+      "description": "政府天生倾向于通过通货膨胀减轻债务负担，导致货币购买力下降，损害经济长期健康。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C8",
+      "action": "create_concept",
+      "target_slug": "fa-ding-huo-bi-de-wu-nei-zai-jie-zhi",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-35",
+        "E2-36"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "法定货币的无内在价值",
+      "description": "没有黄金等实物支持的货币容易引发大规模通货膨胀和不可持续政府负债。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C9",
+      "action": "create_concept",
+      "target_slug": "jin-ben-wei-zhi-yu-huang-jin-wai-liu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-28",
+        "E2-29",
+        "E2-30",
+        "E2-35"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "金本位制与黄金外流",
+      "description": "固定金价下美国黄金储备因外国兑换而流失，反映凯恩斯主义通胀政策的后果，最终导致金本位终结。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C10",
+      "action": "create_concept",
+      "target_slug": "ci-ji-zheng-ce-de-wu-tong-huan-jue",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-13"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "刺激政策的无痛幻觉",
+      "description": "凯恩斯主义承诺不增税、不减服务下靠印钞刺激经济，如同神奇减肥计划，迎合选民但不可持续。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C11",
+      "action": "create_concept",
+      "target_slug": "jing-ji-xue-yu-ce-shi-bai",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-19",
+        "E2-20"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "经济学预测失败",
+      "description": "正统经济学家多次彻底搞砸预测，却从不反思，民众误以为经济不可知。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C12",
+      "action": "create_concept",
+      "target_slug": "zi-you-shi-chang-yu-ge-ren-ze-ren",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-8",
+        "E2-9",
+        "E2-27"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "自由市场与个人责任",
+      "description": "奥地利学派推崇权力分散、健全货币、低税收和个人责任，与凯恩斯干预主义对立。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C13",
+      "action": "create_concept",
+      "target_slug": "chu-xu-yu-zi-ben-ji-lei",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-49",
+        "E4-40",
+        "E4-41",
+        "E4-42",
+        "E4-43",
+        "E4-44",
+        "E4-45"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "储蓄与资本积累",
+      "description": "储蓄允许创造资本品，从而提高生产力并促进经济增长。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C14",
+      "action": "create_concept",
+      "target_slug": "li-xi-yu-feng-xian-bu-chang",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-20",
+        "E4-37"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "利息与风险补偿",
+      "description": "出借人收取利息是为了补偿违约风险和即期消费的牺牲。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C15",
+      "action": "create_concept",
+      "target_slug": "sheng-chan-xing-dai-kuan-yu-xiao-fei-xing-dai-kuan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-82",
+        "E4-103",
+        "E4-104",
+        "E4-105",
+        "E4-107"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "生产性贷款与消费性贷款",
+      "description": "能提高生产力的贷款带来收益和增长；单纯用于消费而无生产力提升的贷款最终会损害借贷双方。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C16",
+      "action": "create_concept",
+      "target_slug": "qi-ye-jia-jing-shen-yu-jing-ji-jin-bu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-5",
+        "E4-69",
+        "E4-73"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "企业家精神与经济进步",
+      "description": "企业家通过创造资本、承担风险来驱动增长，私人利润动机可与全社会福利相容。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C17",
+      "action": "create_concept",
+      "target_slug": "lao-dong-jie-zhi-lun-pi-pan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-72",
+        "E4-73",
+        "E4-74"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "劳动价值论批判",
+      "description": "财富并非来自剥削劳动，而是源于提供有价值的商品和服务。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C18",
+      "action": "create_concept",
+      "target_slug": "zheng-fu-gan-yu-jie-dai-de-hou-guo",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-94",
+        "E4-95",
+        "E4-96"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "政府干预借贷的后果",
+      "description": "政府强制或诱导高风险贷款会错配储蓄，导致损失并降低储蓄意愿。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C19",
+      "action": "create_concept",
+      "target_slug": "ci-shan-yu-jing-ji-zeng-chang",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-62",
+        "E4-64"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "慈善与经济增长",
+      "description": "慈善仅转移消费能力，不增加生产；只有生产性投资才能带来经济增长。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C20",
+      "action": "create_concept",
+      "target_slug": "division-of-labor-increases-productivity",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-2"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Division of labor increases productivity",
+      "description": "分工使工人专注单一任务，提高熟练度和产出，从而提升整体生活水平。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C21",
+      "action": "create_concept",
+      "target_slug": "comparative-advantage-encourages-specialization",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-4",
+        "E6-5"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Comparative advantage encourages specialization",
+      "description": "当某人生产某物品的机会成本较低时，专业化并交易可使双方获益。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C22",
+      "action": "create_concept",
+      "target_slug": "productivity-gains-lead-to-lower-prices",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-9",
+        "E6-11",
+        "E6-13"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Productivity gains lead to lower prices",
+      "description": "储蓄、创新和投资提高生产率，降低单位成本，使产品价格下降，惠及更多消费者。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C23",
+      "action": "create_concept",
+      "target_slug": "deflation-as-natural-result-of-productivity-growth",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-16",
+        "E6-46",
+        "E6-47"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Deflation as natural result of productivity growth",
+      "description": "在稳定货币供应下，生产率提高导致物价全面下降，历史表明这能伴随经济增长，不应被妖魔化。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C24",
+      "action": "create_concept",
+      "target_slug": "capital-enhances-labor-value",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-20",
+        "E6-31"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Capital enhances labor value",
+      "description": "使用更优资本工具能大幅提高劳动者的产出和价值，因此工资与所用资本直接相关。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C25",
+      "action": "create_concept",
+      "target_slug": "minimum-wage-reduces-low-skill-employment",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-22"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Minimum wage reduces low-skill employment",
+      "description": "如果劳动者产出价值低于最低工资，雇主不愿雇用，导致失业增加，反而伤害低技能工人。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C26",
+      "action": "create_concept",
+      "target_slug": "mandated-benefits-restrict-worker-choice",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-23"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Mandated benefits restrict worker choice",
+      "description": "强制福利迫使雇主提供统一待遇，剥夺工人用福利换取更高工资的选择权，可能降低总报酬。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C27",
+      "action": "create_concept",
+      "target_slug": "employment-as-voluntary-exchange",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-41",
+        "E6-42"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Employment as voluntary exchange",
+      "description": "工作是一种自愿交易，工人出售劳动力给最高出价者；不跳槽表明当前工作已是最好选择。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C28",
+      "action": "create_concept",
+      "target_slug": "profit-drives-innovation-and-growth",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-39"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Profit drives innovation and growth",
+      "description": "对利润的追求激励企业创新、满足客户需求，从而推动经济增长和整体生活水平提高。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C29",
+      "action": "create_concept",
+      "target_slug": "deflation-fear-as-political-propaganda",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-45",
+        "E6-58"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Deflation fear as political propaganda",
+      "description": "通货紧缩被政客和经济学家错误宣传为灾难，但实际上便宜物价对消费者有利，而通胀有利于债务人（政府）。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C30",
+      "action": "create_concept",
+      "target_slug": "savings-fuel-investment-and-growth",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-17"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Savings fuel investment and growth",
+      "description": "储蓄为贷款和资本投资提供资金，生产率的提高最终带来更多消费；价格下降本身鼓励储蓄。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C31",
+      "action": "create_concept",
+      "target_slug": "banks-improve-capital-allocation",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-71",
+        "E6-72",
+        "E6-74",
+        "E6-80"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Banks improve capital allocation",
+      "description": "银行集中储蓄，专业评估贷款风险，将资金导向高效项目，解决个人储贷中的信息与安全问题。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C32",
+      "action": "create_concept",
+      "target_slug": "wu-zheng-fu-zhuang-tai-yu-zheng-fu-qi-yuan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-5"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "无政府状态与政府起源",
+      "description": "岛上最初没有政府，随着社会复杂化，人们需要政府机构来解决冲突和提供秩序。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C33",
+      "action": "create_concept",
+      "target_slug": "gong-gong-pin-yu-ji-ti-xing-dong",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-7",
+        "E8-9",
+        "E8-13",
+        "E8-15",
+        "E8-16"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "公共品与集体行动",
+      "description": "国防、司法、灯塔等公共品需要岛民联合提供，以应对偷鱼贼、小鼓岛人入侵和促进贸易。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C34",
+      "action": "create_concept",
+      "target_slug": "min-zhu-dai-yi-zhi",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-12"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "民主代议制",
+      "description": "岛民选举12名参议员组成参议院，其中包括一名议长，代表人民行使权力。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C35",
+      "action": "create_concept",
+      "target_slug": "xian-fa-zhu-yi-yu-you-xian-zheng-fu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-19"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "宪法主义与有限政府",
+      "description": "通过宪法明确列举政府权力，未提及的权力保留给人民，最高法官监督宪法实施，防止权力滥用。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C36",
+      "action": "create_concept",
+      "target_slug": "shui-shou-yu-gong-gong-zhi-chu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-17",
+        "E8-23"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "税收与公共支出",
+      "description": "岛民缴纳鱼作为税款，资金用于雇用政府雇员，如灯塔看守、治安官等，但政府雇员依赖生产者纳税。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C37",
+      "action": "create_concept",
+      "target_slug": "na-shui-ren-tou-piao-quan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-26"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "纳税人投票权",
+      "description": "只有纳税人有权投票决定税款的使用，体现了无代表不纳税原则。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C38",
+      "action": "create_concept",
+      "target_slug": "zheng-fu-chu-xu-yu-ying-ji-ji-jin",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-21"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "政府储蓄与应急基金",
+      "description": "新政府储蓄部分税款，用于季风或袭击等紧急情况，避免完全依赖当期税收。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C39",
+      "action": "create_concept",
+      "target_slug": "zi-you-yu-feng-xian",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-35"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "自由与风险",
+      "description": "自由本身有风险，如果政府要消除一切痛苦，就没有人是自由的；无法自由地失败也就无法自由地成功。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C40",
+      "action": "create_concept",
+      "target_slug": "quan-li-kuo-zhang-yu-xian-fa-yue-shu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-31",
+        "E8-34"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "权力扩张与宪法约束",
+      "description": "美国宪法最初严格限制政府权力，但危机爆发时人们往往要求更多政府权力，可能牺牲自由。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C41",
+      "action": "create_concept",
+      "target_slug": "sound-money-and-economic-prosperity",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-5",
+        "E9-6"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Sound Money and Economic Prosperity",
+      "description": "Limited government, low taxes, and sound money encourage saving and investment, leading to broad prosperity.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C42",
+      "action": "create_concept",
+      "target_slug": "political-incentive-for-fiscal-irresponsibility",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-10",
+        "E9-11",
+        "E9-13"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Political Incentive for Fiscal Irresponsibility",
+      "description": "Politicians gain support by promising benefits without raising taxes, leading to deficit spending.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C43",
+      "action": "create_concept",
+      "target_slug": "currency-debasement-and-inflation",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-35",
+        "E9-36",
+        "E9-40"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Currency Debasement and Inflation",
+      "description": "Creating money or debasing currency reduces the value of existing money, acting as a hidden tax.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C44",
+      "action": "create_concept",
+      "target_slug": "fractional-reserve-banking-and-bank-runs",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-26",
+        "E9-27",
+        "E9-30"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Fractional Reserve Banking and Bank Runs",
+      "description": "Issuing more claims than reserves risks a bank run if depositors lose confidence.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C45",
+      "action": "create_concept",
+      "target_slug": "legal-manipulation-to-conceal-inflation",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-42",
+        "E9-43",
+        "E9-44"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Legal Manipulation to Conceal Inflation",
+      "description": "Governments may pass laws to prevent comparisons or control information to hide the effects of inflation.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C46",
+      "action": "create_concept",
+      "target_slug": "deposit-insurance-as-political-tool",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-51"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Deposit Insurance as Political Tool",
+      "description": "Government guarantees can maintain public trust while the value of money is secretly eroded.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C47",
+      "action": "create_concept",
+      "target_slug": "short-term-political-gain-vs-long-term-economic-cost",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-48",
+        "E9-49"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Short-Term Political Gain vs. Long-Term Economic Cost",
+      "description": "Politicians focus on immediate electoral benefits, postponing economic consequences.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C48",
+      "action": "create_concept",
+      "target_slug": "capture-of-regulatory-institutions",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-19",
+        "E9-20",
+        "E9-56"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Capture of Regulatory Institutions",
+      "description": "Politicians replace independent officials with loyalists to circumvent constitutional limits.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C49",
+      "action": "create_concept",
+      "target_slug": "the-evolution-of-fiat-currency",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-66",
+        "E9-67",
+        "E9-69"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "The Evolution of Fiat Currency",
+      "description": "The transition from commodity money to fiat money allows unlimited government spending and leads to persistent inflation.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:C50",
+      "action": "create_concept",
+      "target_slug": "fiat-money-and-confidence",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E11-6",
+        "E11-7"
+      ],
+      "requires_confirmation": false,
+      "kind": "concept",
+      "candidate_name": "Fiat Money and Confidence",
+      "description": "纸币价值依赖公众信心，央行可通过增发钞票暂时维持信心。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 11
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E1",
       "action": "create_entity",
-      "target_slug": "bi-de-xi-fu-yu-an-de-lu-xi-fu",
+      "target_slug": "mei-suo-ni-ya-guo",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E1",
-        "E5"
+        "E8-20",
+        "E11-5",
+        "E11-16",
+        "E11-24",
+        "E15-5",
+        "E15-20",
+        "E18-5",
+        "E18-26"
       ],
       "requires_confirmation": false,
       "kind": "entity",
-      "candidate_name": "彼得·希夫与安德鲁·希夫",
-      "description": "本书作者。",
+      "candidate_name": "美索尼亚国",
+      "description": "宪法通过后岛屿获得的名字。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E2",
       "action": "create_entity",
-      "target_slug": "kai-en-si",
+      "target_slug": "zhong-dao-di-guo",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E53",
-        "E89"
+        "E11-10",
+        "E11-12",
+        "E13-31",
+        "E13-34",
+        "E15-33",
+        "E15-35",
+        "E18-5",
+        "E18-9"
       ],
       "requires_confirmation": false,
       "kind": "entity",
-      "candidate_name": "凯恩斯",
-      "description": "凯恩斯主义经济学派的创始人，其政策在书中受到批评。",
+      "candidate_name": "中岛帝国",
+      "description": "寓言中的计划经济岛国，刚发现时还处于徒手捕鱼阶段。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 11
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E3",
       "action": "create_entity",
-      "target_slug": "ao-di-li-xue-pai",
+      "target_slug": "yu-bang-chu-bei-quan",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E95",
-        "E98"
+        "E11-20",
+        "E11-21",
+        "E15-8",
+        "E15-33",
+        "E15-35",
+        "E16-11",
+        "E18-5",
+        "E18-26"
       ],
       "requires_confirmation": false,
       "kind": "entity",
-      "candidate_name": "奥地利学派",
-      "description": "书中推崇的经济学派，主张自由市场，反对政府干预。",
+      "candidate_name": "鱼邦储备券",
+      "description": "美索尼亚国发行的纸币，可在整个海域流通。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 11
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E4",
       "action": "create_entity",
-      "target_slug": "ben-bo-nan-ke",
+      "target_slug": "yu-wang",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E134"
+        "E4-7",
+        "E4-49",
+        "E11-34",
+        "E11-41"
       ],
       "requires_confirmation": false,
       "kind": "entity",
-      "candidate_name": "本·伯南克",
-      "description": "美联储前主席，在书中寓言式地代表高通胀政策的推行者。",
+      "candidate_name": "渔网",
+      "description": "艾伯发明的资本品，使捕鱼效率从每天1条提升至2条。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
     },
     {
       "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E5",
       "action": "create_entity",
-      "target_slug": "shi-han-bing",
+      "target_slug": "fish-reserve-notes",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E64"
+        "E9-17",
+        "E9-21",
+        "E14-25",
+        "E14-33",
+        "E14-36"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Fish Reserve Notes",
+      "description": "Government-issued paper currency initially redeemable for fish, but overissued.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E6",
+      "action": "update_entity",
+      "target_slug": "ben-bo-nan-ke",
+      "reason": "candidate matches an existing page slug, title, or alias",
+      "evidence": [
+        "E11-6",
+        "E11-7",
+        "E13-46"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "本·伯南柯",
+      "description": "美索尼亚国最聪明的经济学家，鱼邦储备银行行长，建议撒钱恢复信心。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 11
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E7",
+      "action": "create_entity",
+      "target_slug": "yu-bang-chu-bei-yin-xing",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E11-6",
+        "E11-35",
+        "E18-45"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "鱼邦储备银行",
+      "description": "美索尼亚国的中央银行，发行鱼邦储备券。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 11
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E8",
+      "action": "create_entity",
+      "target_slug": "man-ni",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E13-35",
+        "E13-36",
+        "E13-61",
+        "E13-67",
+        "E16-21"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "曼尼",
+      "description": "岛上的投资人，为高风险棚屋贷款提供“以小换大”产品，其业务在泡沫破裂后破产。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 13
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E9",
+      "action": "create_entity",
+      "target_slug": "a-li-ge-lin-fen",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E13-46",
+        "E18-11"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "阿里·格林芬",
+      "description": "小岛官员，与本·伯南柯一同否认泡沫风险。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 13
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E10",
+      "action": "needs_user_merge",
+      "target_slug": "bi-de-xi-fu-yu-an-de-lu-xi-fu",
+      "reason": "candidate is near an existing page and requires merge/dedup review",
+      "evidence": [
+        "E1-5",
+        "E1-63"
+      ],
+      "requires_confirmation": true,
+      "kind": "entity",
+      "candidate_name": "彼得·希夫",
+      "description": "《小岛经济学》作者之一，曾著《美元大崩溃》，主张奥地利学派观点。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E11",
+      "action": "needs_user_merge",
+      "target_slug": "bi-de-xi-fu-yu-an-de-lu-xi-fu",
+      "reason": "candidate is near an existing page and requires merge/dedup review",
+      "evidence": [
+        "E1-5"
+      ],
+      "requires_confirmation": true,
+      "kind": "entity",
+      "candidate_name": "安德鲁·希夫",
+      "description": "合著者，与彼得·希夫共同完成本书。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E12",
+      "action": "update_entity",
+      "target_slug": "shi-han-bing",
+      "reason": "candidate matches an existing page slug, title, or alias",
+      "evidence": [
+        "E1-64"
       ],
       "requires_confirmation": false,
       "kind": "entity",
       "candidate_name": "时寒冰",
-      "description": "中文版推荐序作者。",
+      "description": "推荐序作者，对书中观点表示赞赏。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
     },
     {
-      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E6",
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E13",
       "action": "create_entity",
-      "target_slug": "guo-fu-lun",
+      "target_slug": "zhong-xin-chu-ban-she",
       "reason": "new evidence-backed candidate with no existing exact or near match",
       "evidence": [
-        "E35",
-        "E36"
+        "E1-7"
       ],
       "requires_confirmation": false,
       "kind": "entity",
-      "candidate_name": "《国富论》",
-      "description": "亚当·斯密的经典经济学著作，本书与其原理相比拟。",
+      "candidate_name": "中信出版社",
+      "description": "本书出版机构。",
       "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
       "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
-      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)"
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E14",
+      "action": "create_entity",
+      "target_slug": "xiao-dao-jing-ji-xue",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E1-4",
+        "E1-49",
+        "E1-50"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "《小岛经济学》",
+      "description": "寓言体经济学著作，用岛屿故事阐释经济兴衰。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 1
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E15",
+      "action": "needs_user_merge",
+      "target_slug": "kai-en-si",
+      "reason": "candidate is near an existing page and requires merge/dedup review",
+      "evidence": [
+        "E2-6",
+        "E2-7",
+        "E2-10"
+      ],
+      "requires_confirmation": true,
+      "kind": "entity",
+      "candidate_name": "约翰·梅纳德·凯恩斯",
+      "description": "20世纪英国经济学家，提出政府干预经济的宏观理论，创造微观宏观二元论，其政策主张被广泛接受。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E16",
+      "action": "create_entity",
+      "target_slug": "ou-wen-xi-fu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-24",
+        "E2-25",
+        "E2-26",
+        "E2-27",
+        "E2-31",
+        "E2-32",
+        "E2-35",
+        "E2-37"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "欧文·希夫",
+      "description": "作者父亲，奥地利学派经济学家，早年反对联邦所得税，预见金价低估和取消金本位后的通胀，创作“鱼的故事”讲解经济学。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E17",
+      "action": "create_entity",
+      "target_slug": "lu-de-wei-xi-feng-mi-sai-si",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-11"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "路德维希·冯·米塞斯",
+      "description": "奥地利学派经济学家，其观点被凯恩斯主义者反对，强调经济衰退是对繁荣期错误的必要纠正。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E18",
+      "action": "create_entity",
+      "target_slug": "mei-lian-chu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-29"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "美联储",
+      "description": "美国中央银行，其凯恩斯主义者造成的长期通货膨胀导致黄金外流和美元贬值。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E19",
+      "action": "create_entity",
+      "target_slug": "yue-han-tuo-er",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-31",
+        "E2-34"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "约翰·托尔",
+      "description": "得克萨斯州参议员，黄金问题评估委员会成员，邀请欧文·希夫做证词。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E20",
+      "action": "create_entity",
+      "target_slug": "li-cha-de-ni-ke-song",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-36"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "理查德·尼克松",
+      "description": "美国总统，1971年彻底切断美元与黄金的联系，开启纯法定货币时代。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E21",
+      "action": "create_entity",
+      "target_slug": "bu-lei-dun-sen-lin-hui-yi",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E2-28"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "布雷顿森林会议",
+      "description": "1944年会议，确立美元与黄金挂钩、其他货币与美元挂钩的体系，美国承诺35美元兑1盎司黄金。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 2
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E22",
+      "action": "create_entity",
+      "target_slug": "ai-bo",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-5",
+        "E4-11",
+        "E4-12",
+        "E4-20",
+        "E4-22",
+        "E4-23"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "艾伯",
+      "description": "发明渔网并积累储蓄的企业家，通过有息贷款分享资本。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E23",
+      "action": "create_entity",
+      "target_slug": "bei-ke",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-7",
+        "E4-16",
+        "E4-20"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "贝克",
+      "description": "岛民之一，提出借鱼并承诺偿还利息以制作渔网。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E24",
+      "action": "create_entity",
+      "target_slug": "cha-li",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-7",
+        "E4-13",
+        "E4-14"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "查理",
+      "description": "另一岛民，与贝克一同寻求借款，担心无法自制渔网。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E25",
+      "action": "create_entity",
+      "target_slug": "yu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E4-5",
+        "E4-16",
+        "E4-49"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "鱼",
+      "description": "岛上的唯一消费品和储蓄手段，充当一般等价物。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 4
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E26",
+      "action": "create_entity",
+      "target_slug": "duffy",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-4",
+        "E6-5",
+        "E6-8",
+        "E6-9"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Duffy",
+      "description": "一个制造独木舟的岛民，拥有比较优势，通过专业化生产和工具改进大幅提高效率，展示了生产率提升和价格下降。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E27",
+      "action": "create_entity",
+      "target_slug": "finnigen",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-30",
+        "E6-33",
+        "E6-34",
+        "E6-35"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Finnigen",
+      "description": "强壮的移民搬运工，缺乏资本，为拥有运鱼车的莫里工作后提高生产率和收入，体现了资本对劳动价值的影响。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E28",
+      "action": "create_entity",
+      "target_slug": "morris",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-31",
+        "E6-34",
+        "E6-36",
+        "E6-37"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Morris",
+      "description": "发明运鱼车的企业家，利用资本提高效率，雇用芬尼根并支付高薪，同时追求利润，展示了利润驱动的就业创造。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E29",
+      "action": "create_entity",
+      "target_slug": "max-goodbank",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E6-66",
+        "E6-68",
+        "E6-71",
+        "E6-72",
+        "E6-73",
+        "E6-80"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Max Goodbank",
+      "description": "银行创始人，建造安全存储设施，利用专业能力评估贷款，将储蓄转化为投资，解决了小岛的储蓄、贷款和盗窃问题。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 6
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E30",
+      "action": "create_entity",
+      "target_slug": "ai-bo-bei-ke-he-cha-li",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-5"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "艾伯、贝克和查理",
+      "description": "岛上最初的三位老朋友，在没有政府时和平解决问题。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E31",
+      "action": "create_entity",
+      "target_slug": "xiao-gu-dao-ren",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-9"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "小鼓岛人",
+      "description": "外敌，不仅是优秀的鼓师，还是凶猛的强盗，入侵时会抢走所有鱼。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E32",
+      "action": "create_entity",
+      "target_slug": "can-yi-yuan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-12"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "参议院",
+      "description": "由12名参议员组成，包括一名议长，是岛上的立法和行政机构。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E33",
+      "action": "create_entity",
+      "target_slug": "hai-jun",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-13"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "海军",
+      "description": "由装备长矛的独木舟组成，负责保护岛屿不受外敌侵略。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E34",
+      "action": "create_entity",
+      "target_slug": "fa-yuan-ti-xi",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-15"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "法院体系",
+      "description": "为解决纠纷而设立，同时设有警察小队执行法官命令。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E35",
+      "action": "create_entity",
+      "target_slug": "jing-cha-xiao-dui",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-15"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "警察小队",
+      "description": "执行法官法令，维护社会稳定。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E36",
+      "action": "create_entity",
+      "target_slug": "deng-ta",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-16"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "灯塔",
+      "description": "为促进贸易而建，防止岛上的峭壁妨碍海上交通。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E37",
+      "action": "create_entity",
+      "target_slug": "xian-fa",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-19"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "宪法",
+      "description": "明确规定了参议院的权力，未提及的权力属于民众，限制政府权力。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E38",
+      "action": "create_entity",
+      "target_slug": "zui-gao-fa-guan",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-19"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "最高法官",
+      "description": "负责维护宪法权威，监督参议员行为，设置在法院系统中。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E39",
+      "action": "create_entity",
+      "target_slug": "shui-kuan-yu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-17"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "税款（鱼）",
+      "description": "岛民每年缴纳的鱼，作为政府资金。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E40",
+      "action": "create_entity",
+      "target_slug": "te-bie-zhang-hu",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E8-17"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "特别账户",
+      "description": "银行中存放税款的账户，参议院从中支取资金用于公共支出。",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 8
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E41",
+      "action": "create_entity",
+      "target_slug": "frankie-deep",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-10",
+        "E9-11",
+        "E9-13",
+        "E9-17",
+        "E9-35"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Frankie Deep",
+      "description": "A populist senator who exploited desire for free benefits, introduced paper money, and orchestrated currency manipulation through official fish.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E42",
+      "action": "create_entity",
+      "target_slug": "gloopy-cleveland",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-14"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Gloopy Cleveland",
+      "description": "Fiscal conservative opponent of Frankie Deep who promised sound management of savings and non-interference.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E43",
+      "action": "create_entity",
+      "target_slug": "max-hogendoff-vii",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-24",
+        "E9-26",
+        "E9-27",
+        "E9-54",
+        "E9-55",
+        "E9-61"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Max Hogendoff VII",
+      "description": "Honest banker who warned against overissuing notes, refused to participate in fraud, and was murdered.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E44",
+      "action": "create_entity",
+      "target_slug": "al-greenfin",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-58",
+        "E9-59"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Al Greenfin",
+      "description": "Appointed after Hogendoff's removal, he implemented the fish inflation plan without question.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E45",
+      "action": "create_entity",
+      "target_slug": "official-fish",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-35",
+        "E9-36"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Official Fish",
+      "description": "Artificially created fish from scraps, representing the debasement of the monetary unit.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E46",
+      "action": "create_entity",
+      "target_slug": "fish-reserve-bank",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-59"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Fish Reserve Bank",
+      "description": "The island's central bank, formerly Hogendoff's savings and loan, converted to fiat currency issuance.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E47",
+      "action": "create_entity",
+      "target_slug": "fishery-department",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-46"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Fishery Department",
+      "description": "Created to control fish supply and prevent comparison with official fish.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E48",
+      "action": "create_entity",
+      "target_slug": "fish-deposit-insurance-corporation",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-51"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Fish Deposit Insurance Corporation",
+      "description": "Government agency to guarantee deposits, used to maintain confidence while devaluing currency.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E49",
+      "action": "create_entity",
+      "target_slug": "federal-reserve-system",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-66",
+        "E9-67",
+        "E9-69"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "Federal Reserve System",
+      "description": "U.S. central bank established 1913, intended to provide elastic currency but leading to sustained inflation.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
+    },
+    {
+      "candidate_id": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f:E50",
+      "action": "create_entity",
+      "target_slug": "u-s-dollar",
+      "reason": "new evidence-backed candidate with no existing exact or near match",
+      "evidence": [
+        "E9-69",
+        "E9-70",
+        "E9-71"
+      ],
+      "requires_confirmation": false,
+      "kind": "entity",
+      "candidate_name": "U.S. Dollar",
+      "description": "Lost over 95% of value since Fed creation, no longer redeemable in gold.",
+      "source_slug": "xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f",
+      "source_path": "/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md",
+      "source_title": "小岛经济学：鱼、美元和经济的故事(《小岛经济学》=《国富论》+《经济学原理》。沉闷枯燥的科学竟然如此通俗易懂，上至90岁下至9岁都喜欢得不得了！千万读者惊呼：经济学竟然可以这样解释！)",
+      "group": 9
     }
   ]
 }

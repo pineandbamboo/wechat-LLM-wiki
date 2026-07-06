@@ -24,24 +24,132 @@ confidence: low
 tags:
 - source
 - platform/wechat_article
+- openkb
+- karpathy
+- wiki
+- knowledge-base
+- pageindex
+- vector-free
+- rag-alternative
 graph-excluded: false
 generated_by: llm
-digest_status: skipped
-digest_model: 'null'
+digest_status: success
+digest_model: deepseek-v4-pro
 digest_content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
-digest_generated_at: '2026-07-03T00:22:15.960631+00:00'
-digest_warnings:
-- digest provider is not configured
+digest_generated_at: '2026-07-06T03:27:35.034007+00:00'
+digest_warnings: []
+ai_enrichment:
+  digest:
+    generated_by: llm
+    provider: digest
+    model: deepseek-v4-pro
+    at: '2026-07-06T03:27:35.034007+00:00'
+    candidate_count: 6
+digest_candidates:
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:C1
+  kind: concept
+  name: Wiki-type knowledge organization
+  description: A knowledge organization approach where content is compiled into structured
+    wiki pages (summary, concept, entity) for efficient retrieval, leveraging LLMs
+    for maintenance.
+  evidence:
+  - E6
+  - E7
+  confidence: low
+  matched_slug: null
+  proposed_action: create_concept
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:C2
+  kind: concept
+  name: Two-stage retrieval with wiki fallback
+  description: A retrieval method that first queries pre-compiled wiki pages and only
+    falls back to original documents if the wiki content is insufficient.
+  evidence:
+  - E6
+  confidence: low
+  matched_slug: null
+  proposed_action: create_concept
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:E1
+  kind: entity
+  name: OpenKB
+  description: An open-source knowledge base project by VectifyAI that implements
+    Karpathy's wiki idea using PageIndex, providing a non-vector knowledge base.
+  evidence:
+  - E2
+  - E6
+  confidence: low
+  matched_slug: null
+  proposed_action: create_entity
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:E2
+  kind: entity
+  name: PageIndex
+  description: An open-source project by VectifyAI used for parsing PDF documents,
+    creating chapter trees, and performing page-range retrieval.
+  evidence:
+  - E6
+  confidence: low
+  matched_slug: null
+  proposed_action: create_entity
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:E3
+  kind: entity
+  name: VectifyAI
+  description: The AI company that open-sourced OpenKB and PageIndex.
+  evidence:
+  - E6
+  confidence: low
+  matched_slug: null
+  proposed_action: create_entity
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
+- id: chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz:E4
+  kind: entity
+  name: Karpathy
+  description: Andrej Karpathy, known for his wiki idea where LLMs maintain wiki pages.
+  evidence:
+  - E7
+  confidence: low
+  matched_slug: null
+  proposed_action: create_entity
+  review_status: candidate
+  generated_by: llm
+  model: deepseek-v4-pro
+  content_sha256: 097595515e84579330efb7b23078e19a7b5ff90d0536d9ab07cfa2fc6ff084f9
+  external_fact_support: true
 ---
 # 拆解开源知识库OpenKB：Karpathy的wiki 理念，如何被PageIndex做成无向量知识库
 
 ## Summary
 
-MVP 自动摄入来源。后续可由 LLM 生成更高质量摘要。
+OpenKB implements Karpathy's wiki-like knowledge organization by integrating PageIndex to parse PDFs, build chapter trees, and compile content into summary, concept, and entity wiki pages. It uses a two-stage retrieval: first from these wiki pages, then falling back to original documents, representing a non-vector alternative to traditional RAG.
 
 ## Key Points
 
-- 待 LLM 提取。
+- OpenKB integrates PageIndex to parse PDFs, create chapter trees, and compile content into wiki pages (summary, concept, entity). (evidence: E6)
+- The approach follows Karpathy's idea that LLMs are well-suited for maintaining wikis, as they don't find it boring and can update cross-references and multiple files. (evidence: E7, E8)
+- In AI Q&A recall, OpenKB first reads the wiki layer and falls back to original materials if necessary. (evidence: E6)
+- OpenKB represents a different path from traditional RAG (vector-based retrieval). (evidence: E5)
 
 ## Source Metadata
 
@@ -323,27 +431,45 @@ PageIndex：https://github.com/VectifyAI/PageIndex
 
 ## Concepts Extracted
 
-- 待 LLM 提取。
+- [[wiki-type-knowledge-organization|Wiki-type knowledge organization]] (candidate, confidence: low) - A knowledge organization approach where content is compiled into structured wiki pages (summary, concept, entity) for efficient retrieval, leveraging LLMs for maintenance. (evidence: E6, E7)
+- [[two-stage-retrieval-with-wiki-fallback|Two-stage retrieval with wiki fallback]] (candidate, confidence: low) - A retrieval method that first queries pre-compiled wiki pages and only falls back to original documents if the wiki content is insufficient. (evidence: E6)
 
 ## Entities Extracted
 
-- 待 LLM 提取。
+- [[openkb|OpenKB]] (candidate, confidence: low) - An open-source knowledge base project by VectifyAI that implements Karpathy's wiki idea using PageIndex, providing a non-vector knowledge base. (evidence: E2, E6)
+- [[pageindex|PageIndex]] (candidate, confidence: low) - An open-source project by VectifyAI used for parsing PDF documents, creating chapter trees, and performing page-range retrieval. (evidence: E6)
+- [[vectifyai|VectifyAI]] (candidate, confidence: low) - The AI company that open-sourced OpenKB and PageIndex. (evidence: E6)
+- [[karpathy|Karpathy]] (candidate, confidence: low) - Andrej Karpathy, known for his wiki idea where LLMs maintain wiki pages. (evidence: E7)
 
 ## Evidence
 
-- 待 LLM 提取。
+- E1 [Extracted Content] --- source_type: wechat_official_account title: 拆解开源知识库OpenKB：Karpathy的wiki 理念，如何被PageIndex做成无向量知识库 account_name: 小码AI笔记 author: null publish_time: 2026年6月29日 20:42 source_url: https://mp.weixin.qq.com/s/1OdB_Q5-hGSrekq3QhEIeg fetched_at: '2026-07-03T00:22:15.886712+00:00' content_hash: 93921f5a0432a2a81611217f9852dd6e28e5d8dd549c9f2317f175360b37187e extraction_status: success warnings: - 图片保留微信公众号原始 URL，可能存在防盗链、过期或权限风险。 ---
+- E2 [Extracted Content] # 拆解开源知识库OpenKB：Karpathy的wiki 理念，如何被PageIndex做成无向量知识库
+- E3 [Extracted Content] ![](https://mmbiz.qpic.cn/sz_mmbiz_png/BibWcHmNCicv7G3gn8RTG9xyMichym8CDwAdDouIdoOMmxuxHQ2iablg9GVtt0XcaMHT590xLcmD8bF4tqYVGJvIhQMKoSYBicujcz1s4SvSTGWQ/640?wx_fmt=png&from=appmsg#imgIndex=0)
+- E4 [Extracted Content] 一句话判断
+- E5 [Extracted Content] OpenKB把Karpathy的Wiki型知识组织思路落成了一条可运行的开源链路，和传统RAG走的是完全不同的路。
+- E6 [Extracted Content] 最近VectifyAI开源了一个知识库项目OpenKB，核心逻辑和Karpathy之前提到的Wiki型知识组织思路很接近。它集成了同样是VectifyAI的开源项目PageIndex，用它解析PDF长文档、做章节树和页范围检索，再把内容编译成摘要页（summary）、概念页（concept）、实体页（entity）等Wiki页面。在AI问答召回的时候先读这层Wiki，内容不足的时候再回到原始资料。
+- E7 [Extracted Content] Karpathy在他的LLM Wiki那篇笔记里写过一句很关键的话：LLM不会觉得维护Wiki很无聊，也不会忘记更新交叉引用，一次还能改掉十几个文件。人类最不擅长的那些文档维护杂务，正好是LLM最擅长的部分。
+- E8 [Extracted Content] OpenKB项目做的，就是把Karpathy的这个思路落成了一条可运行的Wiki知识库。
 
 ## Limitations
 
-- 图片保留微信公众号原始 URL，可能存在防盗链、过期或权限风险。
+- The article is a brief summary and lacks technical implementation details.
+- The source is a WeChat official account article, which may have promotional bias.
+- No performance benchmarks or comparisons are provided.
 
 ## Related Questions
 
-- 暂无。
+- How does OpenKB differ from traditional RAG?
+- What is PageIndex and how does it assist OpenKB?
+- How does the two-stage retrieval work in OpenKB?
+- What are the advantages of a wiki-based knowledge base?
 
 ## Confidence Notes
 
-- 待 LLM 提取。
+- The information is based on a secondary source (WeChat article) and not from official documentation or peer-reviewed research.
+- Claims about the system's effectiveness are unverified.
+- Karpathy's original concept is referenced indirectly; the article itself does not provide the original text.
 
 ## Processing Notes
 

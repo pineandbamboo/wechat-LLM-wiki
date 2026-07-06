@@ -25,8 +25,15 @@ tags:
 - platform/pdf
 graph-excluded: false
 generated_by: llm
+digest_status: warning
+digest_model: deepseek-v4-pro
+digest_content_sha256: dbb15ad81e83efce622075b0593f27464c1a2ae6fd291a8b287885854d63b92a
+digest_generated_at: '2026-07-06T03:29:17.066346+00:00'
+digest_warnings:
+- 'deepseek returned invalid JSON: Expecting '','' delimiter: line 94 column 102 (char
+  4624)'
+digest_candidates: []
 ---
-
 # LLM Wiki 搭建教程 - 飞书云文档
 
 ## Summary

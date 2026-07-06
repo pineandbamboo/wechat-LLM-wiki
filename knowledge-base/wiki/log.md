@@ -69,3 +69,35 @@ graph-excluded: true
 2026-07-06 02:57:38 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
 
 2026-07-06 02:57:39 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 03:27:35 | digest | chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz | success | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz.md model=deepseek-v4-pro warnings=0
+
+2026-07-06 03:28:45 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 03:28:46 | digest | ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi | success | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/ben-ti-tu-pu-yu-zhi-shi-tu-pu-gai-nian-bian-xi.md model=deepseek-v4-pro warnings=0
+
+2026-07-06 03:29:17 | digest | llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang | warning | manual rerun source=/Users/yuxiang/Documents/wechat-LLM-wiki/knowledge-base/wiki/sources/llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang.md model=deepseek-v4-pro warnings=1
+
+2026-07-06 03:45:47 | digest | 002665c1-ff0a-4238-bdac-fc3a2eb33ca2 | success | source=../knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md model=deepseek-v4-pro warnings=0
+
+2026-07-06 03:45:47 | ingest | 002665c1-ff0a-4238-bdac-fc3a2eb33ca2 | failed | source page not found: ../knowledge-base/wiki/sources/../knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md
+
+2026-07-06 03:46:33 | duplicate_detected | 002665c1-ff0a-4238-bdac-fc3a2eb33ca2 | duplicate | content_hash=b00a81db8706ced23a11ad40e67b649585c9d267101d298b25fabba9e370f6d2 source=../knowledge-base/wiki/sources/xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f.md
+
+2026-07-06 03:47:17 | digest | example-domain | success | batch rerun source=../knowledge-base/wiki/sources/example-domain.md model=deepseek-v4-pro
+
+2026-07-06 03:47:29 | digest | https-mp-weixin-qq-com-s-xjngxckllr7g4rjr9kubhq-bf52dd71 | success | batch rerun source=../knowledge-base/wiki/sources/https-mp-weixin-qq-com-s-xjngxckllr7g4rjr9kubhq-bf52dd71.md model=deepseek-v4-pro
+
+2026-07-06 03:47:49 | digest | https-mp-weixin-qq-com-s-xjngxckllr7g4rjr9kubhq | success | batch rerun source=../knowledge-base/wiki/sources/https-mp-weixin-qq-com-s-xjngxckllr7g4rjr9kubhq.md model=deepseek-v4-pro
+
+2026-07-06 03:48:00 | digest | test | success | batch rerun source=../knowledge-base/wiki/sources/test.md model=deepseek-v4-pro
+
+2026-07-06 03:48:33 | plan | system | completed | source=xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f output=../knowledge-base/outputs/concept-entity-plan-xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f-2026-07-06.json
+
+2026-07-06 03:48:33 | safe_create | system | completed | source=xiao-dao-jing-ji-xue-yu-mei-yuan-he-jing-ji-de-gu-shi-xiao-dao-jing-ji-xue-guo-f created=10
+
+2026-07-06 04:45:35 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 04:45:41 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 04:45:41 | safe_create | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz created=6

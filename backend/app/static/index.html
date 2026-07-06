@@ -226,6 +226,7 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
     <select id="candSource" style="min-width:320px;width:auto"></select>
     <button class="ghost" onclick="loadCandidateSource()">查看候选</button>
     <span class="spacer"></span>
+    <button class="ghost" onclick="rerunMissing()">补跑缺失 digest</button>
     <button class="ghost" id="planBtn" onclick="runPlan()" disabled>生成计划 (dry-run)</button>
     <button class="primary" id="applyBtn" onclick="runApply()" disabled style="margin:0">应用安全创建</button>
   </div>
@@ -362,7 +363,11 @@ function selectItem(id) {
       ${it.status === "failed" ? `<button class="ghost" onclick="retryItem('${esc(it.id)}')">重新处理</button>` : ""}
       ${sourceSlug ? `<button class="ghost" onclick="openWikiPage('sources','${esc(sourceSlug)}')">查看 Source 页</button>` : ""}
       ${sourceSlug ? `<button class="ghost" onclick="openCandidates('${esc(sourceSlug)}')">审阅候选</button>` : ""}
-    </div>`;
+      <button class="ghost" style="color:var(--err);border-color:var(--err)"
+        onclick="deleteItem('${esc(it.id)}')">删除记录</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">删除只移除这条摄入记录；
+      已归档的 raw 包和 wiki 页面保持不动。</p>`;
 }
 
 async function retryItem(id) {
@@ -370,6 +375,17 @@ async function retryItem(id) {
   try { await api(`/items/${id}/process`, { method: "POST" }); toast("处理完成"); }
   catch (err) { toast("处理失败：" + err.message, 5000); }
   await loadItems(); selectItem(id);
+}
+
+async function deleteItem(id) {
+  if (!confirm("删除这条摄入记录？raw 包与 wiki 页面不受影响。")) return;
+  try {
+    await api(`/items/${id}`, { method: "DELETE" });
+    toast("已删除记录");
+    selectedItem = null;
+    $("#itemDetail").innerHTML = '<div class="empty">选择左侧条目查看详情</div>';
+    await loadItems();
+  } catch (err) { toast("删除失败：" + err.message, 5000); }
 }
 $("#statusFilter").addEventListener("change", loadItems);
 
@@ -470,12 +486,21 @@ async function openWikiPage(kind, slug) {
   try {
     const page = await api(`/wiki/pages/${kind}/${encodeURIComponent(slug)}`);
     const fmKeys = ["platform","source_url","author","published_at","collected_at","confidence",
-      "parsing_status","digest_status","digest_model","sync_status","source_type","generated_by","tags"];
+      "parsing_status","digest_status","digest_model","digest_warnings","sync_status","source_type","generated_by","tags"];
     const fm = page.frontmatter || {};
     const rows = fmKeys.filter(k => fm[k] != null && String(fm[k]) !== "")
-      .map(k => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(fm[k]) ? fm[k].join(", ") : fm[k])}</dd>`).join("");
+      .map(k => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(fm[k]) ? fm[k].join("; ") : fm[k])}</dd>`).join("");
+    const digestBar = kind !== "sources" ? "" : `
+      <div class="toolbar" style="margin:0 0 10px">
+        <span class="badge ${fm.digest_status === "success" ? "ok" : fm.digest_status ? "warn" : "err"}">
+          digest: ${esc(fm.digest_status || "未运行")}</span>
+        ${(fm.digest_warnings || []).length ? `<span class="muted" style="font-size:12px">${esc(fm.digest_warnings.join("; "))}</span>` : ""}
+        <span class="spacer"></span>
+        <button class="ghost" onclick="rerunDigest('${esc(slug)}')">重跑 digest</button>
+      </div>`;
     $("#wikiViewer").innerHTML = `
       <h2 style="margin-top:0">${esc(page.title)}</h2>
+      ${digestBar}
       <details class="fm"><summary class="muted">页面元数据</summary>
         <dl class="kv" style="margin-top:8px">${rows}</dl></details>
       <article class="md">${renderMd(page.body)}</article>`;
@@ -507,9 +532,16 @@ async function loadCandidateSource() {
   if (!candSlug) { $("#candPanel").innerHTML = '<div class="empty">选择一个 source 页面查看 digest 候选</div>'; return; }
   try {
     const page = await api(`/wiki/pages/sources/${encodeURIComponent(candSlug)}`);
-    const cands = (page.frontmatter || {}).digest_candidates || [];
+    const fm = page.frontmatter || {};
+    const cands = fm.digest_candidates || [];
     if (!cands.length) {
-      $("#candPanel").innerHTML = '<div class="empty">该页面没有 digest 候选（digest 可能被跳过或尚未运行）</div>';
+      const status = fm.digest_status || "未运行";
+      const warns = (fm.digest_warnings || []).join("；");
+      $("#candPanel").innerHTML = `<div class="empty">
+        该页面没有 digest 候选。digest 状态：<span class="badge ${status === "success" ? "ok" : "warn"}">${esc(status)}</span>
+        ${warns ? `<br><span style="font-size:12px">原因：${esc(warns)}</span>` : ""}
+        <br><br><button class="ghost" onclick="rerunDigest('${esc(candSlug)}', true)">对该页重跑 digest</button>
+      </div>`;
       return;
     }
     $("#candPanel").innerHTML = `<table><thead><tr>
@@ -567,6 +599,32 @@ async function runApply() {
   finally { $("#applyBtn").disabled = false; }
 }
 $("#candSource").addEventListener("change", loadCandidateSource);
+
+/* ---------- digest 重跑 ---------- */
+async function rerunDigest(slug, fromCandidates = false) {
+  toast("digest 运行中，请稍候…", 8000);
+  try {
+    const res = await api("/wiki/digest/rerun", { method: "POST",
+      body: JSON.stringify({ source_slug: slug, force: true }) });
+    const warn = (res.warnings || []).join("；");
+    toast(`digest ${res.status}${res.model ? "（" + res.model + "）" : ""}${warn ? "：" + warn : ""}`, 6000);
+    G.loaded = false; // 图谱需要重新加载
+    if (fromCandidates) { await loadCandidateSources(); $("#candSource").value = slug; await loadCandidateSource(); }
+    else if (wikiActiveSlug === slug) await openWikiPage("sources", slug);
+  } catch (err) { toast("digest 失败：" + err.message, 6000); }
+}
+async function rerunMissing() {
+  if (!confirm("对所有 digest 未成功的 source 页批量重跑？页面较多时耗时较长。")) return;
+  toast("批量 digest 运行中…", 15000);
+  try {
+    const res = await api("/wiki/digest/rerun-missing", { method: "POST" });
+    const ok = res.results.filter(r => r.status === "success").length;
+    toast(`批量完成：${res.processed} 页，成功 ${ok}，其余状态见各页详情`, 8000);
+    G.loaded = false;
+    await loadCandidateSources();
+    if (candSlug) await loadCandidateSource();
+  } catch (err) { toast("批量 digest 失败：" + err.message, 8000); }
+}
 
 /* ---------- 图谱：零依赖力导向布局 ---------- */
 const G = {

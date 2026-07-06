@@ -215,6 +215,94 @@ slug: raw-link
         assert graph["edges"] == []
 
 
+def test_delete_item_removes_record_only(isolated_app):
+    with TestClient(app) as client:
+        created = client.post("/api/v1/ingest", json={"text": "to be deleted", "process_now": False}).json()
+        assert client.delete(f"/api/v1/items/{created['id']}").status_code == 200
+        assert client.get(f"/api/v1/items/{created['id']}").status_code == 404
+        assert client.get("/api/v1/items").json() == []
+        assert client.delete("/api/v1/items/no-such-id").status_code == 404
+
+
+def test_digest_rerun_endpoint(isolated_app):
+    from app.digest.models import DigestCandidate, DigestEvidencePoint, DigestOutput, DigestProviderResult
+    from app.digest.service import DigestService
+
+    class FakeProvider:
+        name = "fake"
+        model = "fake-model"
+
+        def configured(self):
+            return True
+
+        async def digest(self, digest_input):
+            return DigestProviderResult(
+                status="success",
+                model=self.model,
+                output=DigestOutput(
+                    summary="重跑摘要",
+                    key_points=[DigestEvidencePoint(text="P", evidence=["E1"])],
+                    tags=["rerun"],
+                    concept_candidates=[DigestCandidate(name="重跑概念", evidence=["E1"])],
+                    entity_candidates=[],
+                    related_questions=[], limitations=[], confidence_notes=[],
+                ),
+            )
+
+    root = isolated_app["knowledge_base"]
+    _write_source_page(root, "rerun-me", "重跑目标")
+    # 补一个 Extracted Content 段，保证 digest 有 evidence anchor 可引用
+    path = root / "wiki" / "sources" / "rerun-me.md"
+    path.write_text(path.read_text(encoding="utf-8") + "\n## Extracted Content\n\n证据段落。\n", encoding="utf-8")
+
+    app.state.digest_service_factory = lambda: DigestService(provider=FakeProvider())
+    try:
+        with TestClient(app) as client:
+            res = client.post("/api/v1/wiki/digest/rerun", json={"source_slug": "rerun-me"})
+            assert res.status_code == 200
+            assert res.json()["status"] == "success"
+            page = client.get("/api/v1/wiki/pages/sources/rerun-me").json()
+            assert page["frontmatter"]["digest_status"] == "success"
+            assert len(page["frontmatter"]["digest_candidates"]) == 1
+            assert "重跑摘要" in page["body"]
+
+            # 该页已 success，批量补跑应跳过它
+            batch = client.post("/api/v1/wiki/digest/rerun-missing")
+            assert batch.status_code == 200
+            assert batch.json()["processed"] == 0
+    finally:
+        del app.state.digest_service_factory
+
+
+def test_digest_rerun_missing_covers_skipped_pages(isolated_app):
+    from app.digest.models import DigestProviderResult
+    from app.digest.service import DigestService
+
+    class SkippedProvider:
+        name = "null"
+        model = "null"
+
+        def configured(self):
+            return False
+
+        async def digest(self, digest_input):
+            return DigestProviderResult(status="skipped", output=None, model=self.model, warnings=["no key"])
+
+    root = isolated_app["knowledge_base"]
+    _write_source_page(root, "never-digested", "从未 digest")  # digest_status: skipped
+
+    app.state.digest_service_factory = lambda: DigestService(provider=SkippedProvider())
+    try:
+        with TestClient(app) as client:
+            batch = client.post("/api/v1/wiki/digest/rerun-missing")
+            data = batch.json()
+            assert data["processed"] == 1
+            assert data["results"][0]["source_slug"] == "never-digested"
+            assert data["results"][0]["status"] == "skipped"
+    finally:
+        del app.state.digest_service_factory
+
+
 def test_ui_served_at_root(isolated_app):
     with TestClient(app) as client:
         resp = client.get("/")

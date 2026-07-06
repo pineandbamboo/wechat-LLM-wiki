@@ -92,6 +92,14 @@ class ItemRepository:
             conn.execute(f"UPDATE items SET {assignments} WHERE id = ?", values)
         return self.get(item_id)
 
+    def delete(self, item_id: str) -> None:
+        """Remove the ingest index record only; raw packages and wiki pages
+        are never touched here (raw immutability per AGENTS.md)."""
+        with db_conn() as conn:
+            cursor = conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+        if cursor.rowcount == 0:
+            raise KeyError(item_id)
+
     def list(self, status: str | None = None, limit: int = 50) -> list[Item]:
         with db_conn() as conn:
             if status:

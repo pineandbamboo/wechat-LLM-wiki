@@ -59,3 +59,13 @@ graph-excluded: true
 2026-07-03 12:40:12 | lint | system | completed | output=knowledge-base/outputs/lint-2026-07-03.md issues=0
 
 2026-07-06 01:18:41 | duplicate_detected | fcfe64e8-1198-42aa-8d04-a4225a64e130 | duplicate | content_hash=93921f5a0432a2a81611217f9852dd6e28e5d8dd549c9f2317f175360b37187e source=../knowledge-base/wiki/sources/chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz.md
+
+2026-07-06 02:57:00 | plan | system | completed | source=llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang output=../knowledge-base/outputs/concept-entity-plan-llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang-2026-07-06.json
+
+2026-07-06 02:57:08 | plan | system | completed | source=llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang output=../knowledge-base/outputs/concept-entity-plan-llm-wiki-da-jian-jiao-cheng-fei-shu-yun-wen-dang-2026-07-06.json
+
+2026-07-06 02:57:36 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 02:57:38 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json
+
+2026-07-06 02:57:39 | plan | system | completed | source=chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz output=../knowledge-base/outputs/concept-entity-plan-chai-jie-kai-yuan-zhi-shi-ku-openkb-karpathyde-wiki-li-nian-ru-he-bei-pageindexz-2026-07-06.json

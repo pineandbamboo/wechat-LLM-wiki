@@ -9,11 +9,13 @@ import re
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.digest.service import DigestService
 from app.wiki.candidates import ConceptEntityPlanner
+from app.wiki.compiler import WikiCompiler
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
@@ -41,6 +43,16 @@ _LIST_KEYS = (
 
 class CandidateRequest(BaseModel):
     source_slug: str
+
+
+class DigestRerunRequest(BaseModel):
+    source_slug: str
+    force: bool = True
+
+
+def _digest_service_for(request: Request) -> DigestService:
+    factory = getattr(request.app.state, "digest_service_factory", None)
+    return factory() if factory is not None else DigestService()
 
 
 # Mirrors scripts/wiki_lint.py semantics.
@@ -209,6 +221,60 @@ def get_graph(include_system: bool = False) -> dict:
         edges.append({"source": source_id, "target": target_id})
 
     return {"nodes": list(nodes.values()), "edges": edges}
+
+
+@router.post("/digest/rerun")
+async def rerun_digest(payload: DigestRerunRequest, request: Request) -> dict:
+    """Re-run the LLM digest for one source page (default force=True).
+
+    Useful for pages compiled before digest was configured, or after
+    switching models. Note: enabled sync sinks are not re-published here;
+    the next ingest or a manual sync handles that."""
+    source_path = _safe_page_path("sources", payload.source_slug)
+    service = _digest_service_for(request)
+    result = await service.digest_source_page(source_path, force=payload.force)
+    compiler = WikiCompiler(root=settings.knowledge_base_root)
+    compiler.append_log(
+        "digest",
+        payload.source_slug,
+        result.status,
+        f"manual rerun source={source_path.as_posix()} model={result.model or 'null'} warnings={len(result.warnings)}",
+    )
+    return {
+        "status": result.status,
+        "source_slug": payload.source_slug,
+        "model": result.model,
+        "warnings": result.warnings,
+    }
+
+
+@router.post("/digest/rerun-missing")
+async def rerun_missing_digests(request: Request) -> dict:
+    """Re-run digest for every source page whose digest never succeeded
+    (missing/pending/skipped status). Runs sequentially; with a live model
+    this can take a while for large wikis."""
+    directory = _wiki_root() / "sources"
+    service = _digest_service_for(request)
+    compiler = WikiCompiler(root=settings.knowledge_base_root)
+    results = []
+    if directory.exists():
+        for path in sorted(directory.glob("*.md")):
+            frontmatter, _ = _read_page(path)
+            if frontmatter.get("digest_status") in {"success", "warning", "unchanged"}:
+                continue
+            slug = str(frontmatter.get("slug") or path.stem)
+            try:
+                result = await service.digest_source_page(path, force=True)
+                results.append({"source_slug": slug, "status": result.status, "warnings": result.warnings})
+                compiler.append_log(
+                    "digest",
+                    slug,
+                    result.status,
+                    f"batch rerun source={path.as_posix()} model={result.model or 'null'}",
+                )
+            except Exception as exc:  # keep batch going; report per page
+                results.append({"source_slug": slug, "status": "error", "warnings": [str(exc)]})
+    return {"processed": len(results), "results": results}
 
 
 @router.post("/candidates/plan")

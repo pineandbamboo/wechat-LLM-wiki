@@ -49,6 +49,17 @@ def get_item(item_id: str) -> Item:
     except KeyError:
         raise HTTPException(status_code=404, detail="Item not found")
 
+@router.delete("/{item_id}")
+def delete_item(item_id: str) -> dict:
+    """Delete the ingest record only. Raw packages and wiki source pages
+    stay on disk; duplicates and failed experiments can be cleaned from
+    the list without losing any archived knowledge."""
+    try:
+        repo.delete(item_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"status": "deleted", "id": item_id, "note": "raw/wiki files kept"}
+
 @router.post("/{item_id}/process", response_model=Item)
 async def process_item(request: Request, item_id: str) -> Item:
     try:

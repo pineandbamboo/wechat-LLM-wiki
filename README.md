@@ -112,14 +112,17 @@ python scripts/ingest_file.py ./note.md --tag note --note "用户备注"
 
 source page 落盘后会尝试运行 digest。digest 走 OpenAI-compatible 模型接口；默认 profile 是 DeepSeek，也可以切到 OpenRouter、OpenAI-compatible gateway、本地 vLLM/Ollama 代理等。未配置 key 时 digest 会标记为 `skipped`，source page 仍正常落盘和同步。
 
-长文档（书籍、报告）自动走深挖模式：读取 raw 包完整全文，按章节切块逐块提取（约"块数+1"次模型调用），跨块去重合并候选，并生成带 wikilink 的「Structure Outline」章节大纲；safe-create 的概念页会附带同章节共现的 Related Concepts 互链。阈值与规模可调：
+长文档（书籍、报告）自动走深挖模式：读取 raw 包完整全文，按章节切块并发提取（约"块数+1"次模型调用，失败自动重试一次），跨块去重合并候选并过滤单章路人式实体，最后综合出「书→章→概念」层级大纲——写入 source 页「Structure Outline」段和 `digest_outline` frontmatter，网页图谱据此渲染章节中间节点形成树形结构。阈值与规模可调：
 
 ```bash
 DIGEST_CHUNK_THRESHOLD_CHARS=12000   # 超过则分块深挖
 DIGEST_CHUNK_CHARS=6000              # 每块目标大小
 DIGEST_MAX_CHUNKS=24                 # 分块上限（控制成本）
+DIGEST_CONCURRENCY=3                 # 并发模型调用数
+DIGEST_TIMEOUT_SECONDS=120           # 单次调用超时
 DIGEST_MAX_OUTPUT_TOKENS=6000        # 单次输出上限
 DIGEST_MAX_CANDIDATES_PER_KIND=50    # 每类候选上限
+DIGEST_ENTITY_MIN_CHUNKS=2           # 实体至少出现的块数（3 块以上文档生效）
 ```
 
 Sync / Publish 层默认不启用任何外部 sink，MVP 会记录 `sync_status: skipped` 并继续完成本地 Raw/Wiki 流程。需要发布到 WeKnora 时显式启用：

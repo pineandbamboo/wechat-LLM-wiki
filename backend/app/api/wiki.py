@@ -158,6 +158,9 @@ def get_graph(include_system: bool = False) -> dict:
     nodes: dict[str, dict] = {}
     slug_to_id: dict[str, str] = {}
     page_links: list[tuple[str, str]] = []  # (source node id, target slug)
+    # source node id -> list of chapters [{title, concept slugs}] from
+    # digest_outline; rendered as intermediate hierarchy nodes.
+    outlines: dict[str, list[dict]] = {}
 
     for kind in ("sources", "concepts", "entities", "synthesis"):
         directory = wiki_root / kind
@@ -182,6 +185,10 @@ def get_graph(include_system: bool = False) -> dict:
             slug_to_id.setdefault(slug, node_id)
             slug_to_id.setdefault(path.stem, node_id)
 
+            chapters = _parse_outline(frontmatter)
+            if chapters:
+                outlines[node_id] = chapters
+
             targets: set[str] = set()
             for match in _WIKILINK_RE.findall(_link_scan_body(frontmatter, body)):
                 target = match.strip().split("#", 1)[0].strip()
@@ -197,30 +204,80 @@ def get_graph(include_system: bool = False) -> dict:
 
     edges: list[dict] = []
     seen: set[tuple[str, str]] = set()
-    for source_id, target_slug in page_links:
-        target_id = slug_to_id.get(target_slug)
-        if target_id is None:
-            target_id = f"ghost/{target_slug}"
-            nodes.setdefault(
-                target_id,
-                {
-                    "id": target_id,
-                    "kind": "ghost",
-                    "slug": target_slug,
-                    "title": target_slug,
-                    "confidence": None,
-                    "review_status": None,
-                    "digest_status": None,
-                    "ghost": True,
-                },
-            )
+
+    def _ghost_id(target_slug: str) -> str:
+        target_id = f"ghost/{target_slug}"
+        nodes.setdefault(
+            target_id,
+            {
+                "id": target_id,
+                "kind": "ghost",
+                "slug": target_slug,
+                "title": target_slug,
+                "confidence": None,
+                "review_status": None,
+                "digest_status": None,
+                "ghost": True,
+            },
+        )
+        return target_id
+
+    def _add_edge(source_id: str, target_id: str) -> None:
         key = (source_id, target_id)
         if key in seen or source_id == target_id:
-            continue
+            return
         seen.add(key)
         edges.append({"source": source_id, "target": target_id})
 
+    # Hierarchy first: source -> chapter -> concept. Concepts covered by a
+    # chapter hang off the chapter node, not directly off the source, so a
+    # book renders as a tree instead of a flat star.
+    outline_covered: dict[str, set[str]] = {}
+    for source_id, chapters in outlines.items():
+        covered: set[str] = set()
+        source_slug = nodes[source_id]["slug"]
+        for index, chapter in enumerate(chapters, start=1):
+            chapter_id = f"chapter/{source_slug}/{index}"
+            nodes[chapter_id] = {
+                "id": chapter_id,
+                "kind": "chapter",
+                "slug": f"{source_slug}#chapter-{index}",
+                "title": chapter["title"],
+                "confidence": None,
+                "review_status": None,
+                "digest_status": None,
+                "ghost": False,
+                "parent": source_id,
+            }
+            _add_edge(source_id, chapter_id)
+            for concept_slug in chapter["concepts"]:
+                covered.add(concept_slug)
+                target_id = slug_to_id.get(concept_slug) or _ghost_id(concept_slug)
+                _add_edge(chapter_id, target_id)
+        outline_covered[source_id] = covered
+
+    for source_id, target_slug in page_links:
+        if target_slug in outline_covered.get(source_id, set()):
+            continue  # already reachable through its chapter
+        target_id = slug_to_id.get(target_slug) or _ghost_id(target_slug)
+        _add_edge(source_id, target_id)
+
     return {"nodes": list(nodes.values()), "edges": edges}
+
+
+def _parse_outline(frontmatter: dict) -> list[dict]:
+    chapters: list[dict] = []
+    for chapter in frontmatter.get("digest_outline") or []:
+        if not isinstance(chapter, dict) or not str(chapter.get("title") or "").strip():
+            continue
+        concepts: list[str] = []
+        for concept in chapter.get("concepts") or []:
+            if isinstance(concept, dict) and concept.get("slug"):
+                concepts.append(str(concept["slug"]))
+            elif isinstance(concept, str) and concept.strip():
+                concepts.append(concept.strip())
+        chapters.append({"title": str(chapter["title"]).strip(), "concepts": concepts})
+    return chapters
 
 
 @router.post("/digest/rerun")

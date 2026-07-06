@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -149,9 +150,10 @@ class DigestService:
         chunk_results: list[tuple[ContentChunk, DigestOutput]] = []
         all_anchors: list[EvidenceAnchor] = []
 
-        for chunk in chunks:
-            anchors = _chunk_anchors(chunk)
-            all_anchors.extend(anchors)
+        semaphore = asyncio.Semaphore(max(1, settings.digest_concurrency))
+        chunk_anchor_map: dict[int, list[EvidenceAnchor]] = {}
+
+        async def _run_chunk(chunk: ContentChunk, anchors: list[EvidenceAnchor]):
             chunk_input = DigestInput(
                 title=f"{digest_input.title}（{chunk.index}/{len(chunks)}：{chunk.heading}）",
                 source_path=digest_input.source_path,
@@ -163,18 +165,28 @@ class DigestService:
                 evidence_anchors=anchors,
                 is_personal_writing=False,
             )
-            try:
-                result = await self.provider.digest(chunk_input)
-            except Exception as exc:  # keep going; a bad chunk must not sink the book
-                logger.exception("chunk digest failed for %s chunk %s", source_path, chunk.index)
-                warnings.append(f"chunk {chunk.index}: digest call failed: {exc}")
+            async with semaphore:
+                return await self.provider.digest(chunk_input)
+
+        for chunk in chunks:
+            anchors = _chunk_anchors(chunk)
+            chunk_anchor_map[chunk.index] = anchors
+            all_anchors.extend(anchors)
+        gathered = await asyncio.gather(
+            *(_run_chunk(chunk, chunk_anchor_map[chunk.index]) for chunk in chunks),
+            return_exceptions=True,
+        )
+        for chunk, result in zip(chunks, gathered):
+            if isinstance(result, BaseException):  # a bad chunk must not sink the book
+                logger.error("chunk digest failed for %s chunk %s: %r", source_path, chunk.index, result)
+                warnings.append(f"chunk {chunk.index}: digest call failed: {type(result).__name__}: {result}")
                 continue
             warnings.extend(f"chunk {chunk.index}: {w}" for w in result.warnings)
             output = result.output
             if output is not None:
                 validation = self.validator.validate(
                     output,
-                    valid_anchor_ids={anchor.id for anchor in anchors},
+                    valid_anchor_ids={anchor.id for anchor in chunk_anchor_map[chunk.index]},
                     is_personal_writing=False,
                 )
                 output = validation.output
@@ -210,6 +222,11 @@ class DigestService:
         )
         if dropped:
             warnings.append(f"candidate cap reached; dropped {dropped} low-frequency candidates")
+        merged, incidental = _filter_incidental_entities(merged, total_chunks=len(chunks))
+        if incidental:
+            warnings.append(
+                f"dropped {incidental} single-chunk entities as incidental (e.g. passing character names)"
+            )
         structured = _structured_from_merged(
             merged,
             digest_input=digest_input,
@@ -244,6 +261,10 @@ class DigestService:
             digest_mode="chunked",
             digest_chunks=len(chunks),
         )
+        # Machine-readable hierarchy: source -> chapter -> concept. The graph
+        # API renders chapter nodes from this, giving the requested
+        # multi-level structure instead of a flat star.
+        frontmatter["digest_outline"] = _outline_frontmatter(outline, structured)
         source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
         return DigestRunResult(
             status="success",
@@ -675,6 +696,46 @@ def _merge_chunk_candidates(
         result.extend(entries[:per_kind_cap])
         dropped += max(0, len(entries) - per_kind_cap)
     return result, dropped
+
+
+def _filter_incidental_entities(merged: list[dict], *, total_chunks: int) -> tuple[list[dict], int]:
+    """Drop entities that only ever appear in a single chunk of a long work.
+
+    A concept can legitimately be chapter-local (it is part of that chapter's
+    skeleton), but an entity mentioned once in a whole book is almost always
+    incidental — a passing character, place or example."""
+    if total_chunks < 3:
+        return merged, 0
+    kept: list[dict] = []
+    dropped = 0
+    for entry in merged:
+        if entry["kind"] == "entity" and entry["count"] < settings.digest_entity_min_chunks:
+            dropped += 1
+            continue
+        kept.append(entry)
+    return kept, dropped
+
+
+def _outline_frontmatter(
+    outline: list[OutlineChapter], structured: list[StructuredDigestCandidate]
+) -> list[dict]:
+    name_to_slug: dict[str, str] = {}
+    for candidate in structured:
+        slug = candidate.matched_slug or make_slug(candidate.name, fallback="")
+        if slug:
+            name_to_slug[candidate.name] = slug
+    return [
+        {
+            "title": chapter.title,
+            "summary": chapter.summary,
+            "concepts": [
+                {"name": name, "slug": name_to_slug.get(name)}
+                for name in chapter.concepts
+                if name_to_slug.get(name)
+            ],
+        }
+        for chapter in outline
+    ]
 
 
 def _structured_from_merged(

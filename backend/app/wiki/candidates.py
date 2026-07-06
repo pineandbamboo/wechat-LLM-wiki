@@ -126,7 +126,6 @@ class ConceptEntityPlanner:
 
     def apply_safe_creates(self, plan: ConceptEntityPlan) -> SafeCreateResult:
         self._ensure_structure()
-        related_map = _co_extracted_related(plan)
         created: list[Path] = []
         skipped: list[ConceptEntityPlanAction] = []
         for action in plan.actions:
@@ -140,10 +139,7 @@ class ConceptEntityPlanner:
             if target.exists():
                 skipped.append(action)
                 continue
-            target.write_text(
-                _candidate_page(action, related=related_map.get(action.candidate_id, [])),
-                encoding="utf-8",
-            )
+            target.write_text(_candidate_page(action), encoding="utf-8")
             created.append(target)
             self._update_index(action)
         if created:
@@ -328,37 +324,7 @@ class ConceptEntityPlanner:
             handle.write(f"\n{now} | {op} | system | {status} | {message}\n")
 
 
-def _co_extracted_related(plan: ConceptEntityPlan) -> dict[str, list[tuple[str, str]]]:
-    """Map candidate_id -> co-extracted siblings [(slug, name)].
-
-    Siblings share the same chunk (``group``) in a deep digest, i.e. they
-    were discussed in the same chapter — a deterministic, evidence-adjacent
-    relation that gives the graph its mesh without extra LLM calls.
-    """
-    linkable = [
-        action
-        for action in plan.actions
-        if action.group is not None
-        and action.target_slug
-        and action.action in {"create_concept", "create_entity", "update_concept", "update_entity"}
-    ]
-    by_group: dict[int, list[ConceptEntityPlanAction]] = {}
-    for action in linkable:
-        by_group.setdefault(action.group, []).append(action)
-    related: dict[str, list[tuple[str, str]]] = {}
-    for group_actions in by_group.values():
-        for action in group_actions:
-            siblings = [
-                (other.target_slug, other.candidate_name)
-                for other in group_actions
-                if other.candidate_id != action.candidate_id and other.target_slug
-            ][:8]
-            if siblings:
-                related[action.candidate_id] = siblings
-    return related
-
-
-def _candidate_page(action: ConceptEntityPlanAction, related: list[tuple[str, str]] | None = None) -> str:
+def _candidate_page(action: ConceptEntityPlanAction) -> str:
     today = datetime.now(timezone.utc).date().isoformat()
     supporting_source = {
         "source_slug": action.source_slug,
@@ -400,14 +366,6 @@ def _candidate_page(action: ConceptEntityPlanAction, related: list[tuple[str, st
             "supporting_sources": [supporting_source],
         }
     description = action.description or "待审阅。"
-    related_section = ""
-    if related:
-        links = "\n".join(f"- [[{slug}|{name}]]（同章节共同提取，低置信）" for slug, name in related)
-        related_section = f"""
-## Related Concepts
-
-{links}
-"""
     body = f"""# {action.candidate_name}
 
 ## Definition
@@ -419,7 +377,7 @@ def _candidate_page(action: ConceptEntityPlanAction, related: list[tuple[str, st
 - Source: [[{action.source_slug}|{action.source_title or action.source_slug}]]
 - Candidate: `{action.candidate_id}`
 - Evidence anchors: {", ".join(action.evidence)}
-{related_section}
+
 ## Review Notes
 
 This page was created by the P2.1 safe-create workflow as a low-confidence draft. It must remain reviewable, source-grounded, and must not be promoted, merged, or renamed without an explicit plan and user confirmation.

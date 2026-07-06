@@ -187,6 +187,53 @@ def test_wiki_graph_nodes_edges_and_ghosts(isolated_app):
         assert "sources/sys" in {n["id"] for n in with_system["nodes"]}
 
 
+def test_wiki_graph_renders_chapter_hierarchy(isolated_app):
+    root = isolated_app["knowledge_base"]
+    _write_concept_page(root, "zi-ben", "资本", "book-a")
+    sources = root / "wiki" / "sources"
+    sources.mkdir(parents=True, exist_ok=True)
+    (sources / "book-a.md").write_text(
+        """---
+type: source
+title: 书A
+slug: book-a
+digest_outline:
+- title: 第一章
+  concepts:
+  - name: 资本
+    slug: zi-ben
+- title: 第二章
+  concepts:
+  - name: 未建概念
+    slug: wei-jian
+---
+# 书A
+
+## Concepts Extracted
+
+- [[zi-ben|资本]]
+- [[you-li-gai-nian|游离概念]]
+""",
+        encoding="utf-8",
+    )
+    with TestClient(app) as client:
+        graph = client.get("/api/v1/wiki/graph").json()
+        ids = {n["id"] for n in graph["nodes"]}
+        edges = {(e["source"], e["target"]) for e in graph["edges"]}
+        # 章节中间层存在
+        assert "chapter/book-a/1" in ids and "chapter/book-a/2" in ids
+        assert ("sources/book-a", "chapter/book-a/1") in edges
+        assert ("chapter/book-a/1", "concepts/zi-ben") in edges
+        # 大纲覆盖的概念不再与书直连（树形而非星形）
+        assert ("sources/book-a", "concepts/zi-ben") not in edges
+        # 未被大纲覆盖的正文链接仍直连
+        assert ("sources/book-a", "ghost/you-li-gai-nian") in edges
+        # 大纲里未创建的概念成为章节下的 ghost
+        assert ("chapter/book-a/2", "ghost/wei-jian") in edges
+        chapter = next(n for n in graph["nodes"] if n["id"] == "chapter/book-a/1")
+        assert chapter["kind"] == "chapter" and chapter["title"] == "第一章"
+
+
 def test_wiki_graph_ignores_links_in_extracted_content(isolated_app):
     root = isolated_app["knowledge_base"]
     sources = root / "wiki" / "sources"

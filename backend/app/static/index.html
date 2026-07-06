@@ -198,6 +198,7 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
 <section class="view" id="view-graph">
   <div class="toolbar">
     <label class="chk"><input type="checkbox" data-kind="sources" checked> 文章</label>
+    <label class="chk"><input type="checkbox" data-kind="chapter" checked> 章节</label>
     <label class="chk"><input type="checkbox" data-kind="concepts" checked> 概念</label>
     <label class="chk"><input type="checkbox" data-kind="entities" checked> 实体</label>
     <label class="chk"><input type="checkbox" data-kind="synthesis" checked> 合成</label>
@@ -215,6 +216,7 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
   </div>
   <div class="legend" id="graphLegend">
     <span><i style="background:var(--accent)"></i> 文章 source</span>
+    <span><i style="background:var(--muted);border-radius:2px"></i> 章节 chapter</span>
     <span><i style="background:var(--ok)"></i> 概念 concept</span>
     <span><i style="background:var(--warn)"></i> 实体 entity</span>
     <span><i style="background:#a78bfa"></i> 合成 synthesis</span>
@@ -652,14 +654,15 @@ const G = {
   nodes: [], edges: [], byId: new Map(),
   alpha: 0, scale: 1, ox: 0, oy: 0,
   drag: null, panFrom: null, hover: null, raf: null, loaded: false,
-  kinds: new Set(["sources", "concepts", "entities", "synthesis", "ghost"]),
+  kinds: new Set(["sources", "chapter", "concepts", "entities", "synthesis", "ghost"]),
   query: "",
 };
 const KIND_COLOR = () => {
   const css = getComputedStyle(document.documentElement);
   const v = (n, fb) => (css.getPropertyValue(n) || fb).trim() || fb;
   return {
-    sources: v("--accent", "#2563eb"), concepts: v("--ok", "#16803c"),
+    sources: v("--accent", "#2563eb"), chapter: v("--muted", "#68737e"),
+    concepts: v("--ok", "#16803c"),
     entities: v("--warn", "#b45309"), synthesis: "#a78bfa", ghost: v("--muted", "#68737e"),
   };
 };
@@ -777,15 +780,25 @@ function graphDraw() {
     const r = Math.min(16, 5 + Math.sqrt(n.deg) * 2.2);
     const dim = searching && !graphMatch(n);
     ctx.globalAlpha = dim ? 0.18 : 1;
-    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-    if (n.ghost) {
-      ctx.setLineDash([4 / G.scale, 3 / G.scale]);
-      ctx.strokeStyle = colors.ghost; ctx.lineWidth = 1.5 / G.scale; ctx.stroke();
-      ctx.setLineDash([]);
-    } else {
-      ctx.fillStyle = colors[n.kind] || colors.ghost; ctx.fill();
+    if (n.kind === "chapter") {
+      const s = Math.max(5, r * 0.85);
+      ctx.fillStyle = colors.chapter;
+      ctx.fillRect(n.x - s, n.y - s, s * 2, s * 2);
       if (n === G.hover || (searching && graphMatch(n))) {
-        ctx.strokeStyle = textColor; ctx.lineWidth = 2 / G.scale; ctx.stroke();
+        ctx.strokeStyle = textColor; ctx.lineWidth = 2 / G.scale;
+        ctx.strokeRect(n.x - s, n.y - s, s * 2, s * 2);
+      }
+    } else {
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (n.ghost) {
+        ctx.setLineDash([4 / G.scale, 3 / G.scale]);
+        ctx.strokeStyle = colors.ghost; ctx.lineWidth = 1.5 / G.scale; ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = colors[n.kind] || colors.ghost; ctx.fill();
+        if (n === G.hover || (searching && graphMatch(n))) {
+          ctx.strokeStyle = textColor; ctx.lineWidth = 2 / G.scale; ctx.stroke();
+        }
       }
     }
     if ((G.scale > 0.75 && (n.deg >= 3 || G.nodes.length < 40)) || n === G.hover || (searching && graphMatch(n))) {
@@ -859,6 +872,7 @@ function graphNodeAt(p) {
       if (moved < 5) {
         node.pinned = false;
         if (node.ghost) toast("该候选还未创建页面：在「候选审阅」执行 safe-create 后即可打开");
+        else if (node.kind === "chapter") openWikiPage("sources", node.slug.split("#")[0]);
         else openWikiPage(node.kind, node.slug);
       }
       graphKick(0.3);

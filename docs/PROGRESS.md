@@ -2,6 +2,8 @@
 
 Last updated: 2026-07-06
 
+2026-07-06 深挖 digest v2（响应小岛经济学实测反馈：耗时长、结果杂乱、缺层级、琐碎实体多、多处调用失败）：结构侧——`digest_outline` 层级写入 frontmatter，`/wiki/graph` 据此生成章节中间节点形成「书→章→概念」树形层级，被大纲覆盖的概念不再与书直连；safe-create 共现互链按需求移除；prompt 从全面覆盖改为聚焦提取（每块 ≤6 概念 ≤4 实体，跳过情节性人物/地名/一次性例子）；聚合层丢弃 3 块以上文档中仅出现一次的实体（`DIGEST_ENTITY_MIN_CHUNKS`）。工程侧——provider 失败/坏 JSON/空内容自动重试一次且告警带异常类型（修复空信息 "request failed: "）；`digest_timeout_seconds` 默认 60→120；chunk 并发执行（`DIGEST_CONCURRENCY`=3，约 3 倍提速）；validator 放行中文 tag（修复 9 条 invalid tag 噪声）并修复其重建输出时丢弃 outline 字段导致综合大纲总是退化为回退拼装的 bug。图谱 UI 新增章节方形节点与过滤。全量 144 测试通过。
+
 2026-07-06 完成 P-Deep 长文档深挖 digest（针对"一本书只拆出几个点、无知识骨架"）：超过 `DIGEST_CHUNK_THRESHOLD_CHARS`（默认 12000 字符）的文档改为分块深挖——从 raw 包 content.md 读取**完整全文**（修复 source 页 5 万字符截断导致后半本书从未参与 digest 的问题），按标题感知切块（`DIGEST_CHUNK_CHARS`=6000，`DIGEST_MAX_CHUNKS`=24），逐块 digest（锚点命名空间 E{章}-{段}），候选按 slug 跨块去重合并（记录首次出现块 `group`，每类上限 `DIGEST_MAX_CANDIDATES_PER_KIND`=50），最后一轮文档级综合产出全书摘要与「Structure Outline」章节大纲（概念名严格对齐已提取候选，未证实名称剔除；综合轮失败时确定性回退拼装）。source 页新增 Structure Outline 段（章节→概念 wikilink）；safe-create 页面写入同块共现的 Related Concepts 低置信互链，图谱从星形变网状。模型输出上限提为可配 `DIGEST_MAX_OUTPUT_TOKENS`=6000，prompt 增加全面覆盖要求。成本约 (块数+1) 次模型调用。新增 8 项测试，全量 140 通过。
 
 2026-07-05 完成 P-Graph（Obsidian 适配与关系图，计划见 `docs/OBSIDIAN_GRAPH_PLAN.md`）：digest 候选渲染为 `[[slug|名称]]` 双向 wikilink（matched 链现有页、unmatched 链 safe-create 预期 slug 形成 ghost 节点、personal-writing 保持纯文本不产生知识图边）；safe-create 页 Source Evidence 带标题别名回链并写入 aliases；`scripts/wiki_relink.py` 幂等升级存量页面；新增 `GET /api/v1/wiki/graph` 聚合端点（正文 wikilink + supporting_sources + matched_slug 三源去重，ghost 节点，系统页默认排除）；Web 控制台新增零依赖 canvas 力导向「图谱」页（kind 过滤、搜索高亮、拖拽缩放、点击跳页）。`knowledge-base/wiki/` 可直接作为 Obsidian vault 打开，README 增加使用章节。全量 130 测试通过；live 冒烟验证 ghost→safe-create→双向边闭环。

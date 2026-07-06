@@ -1,6 +1,6 @@
 # Obsidian 适配与关系图计划（P-Graph）
 
-Status: proposed（待确认后实施）
+Status: implemented（2026-07-05 全部四阶段完成）
 Created: 2026-07-05
 Branch: claude/quality-hardening
 

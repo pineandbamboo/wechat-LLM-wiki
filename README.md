@@ -61,7 +61,24 @@ cp .env.example .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-启动后打开 `http://127.0.0.1:8000/` 即是内置 Web 控制台（无需构建步骤）：提交链接/文本摄入、查看条目状态与错误、失败重试、浏览 wiki 的 sources/concepts/entities/synthesis 与 index/overview/QUESTIONS/log、审阅 digest 候选并执行 plan / safe-create（合并、重命名、置信提升仍保持 plan-only，需人工确认）。
+启动后打开 `http://127.0.0.1:8000/` 即是内置 Web 控制台（无需构建步骤）：提交链接/文本摄入、查看条目状态与错误、失败重试、浏览 wiki 的 sources/concepts/entities/synthesis 与 index/overview/QUESTIONS/log、「图谱」页查看文章-概念-实体关系网络（点击节点直达页面）、审阅 digest 候选并执行 plan / safe-create（合并、重命名、置信提升仍保持 plan-only，需人工确认）。
+
+## 用 Obsidian 打开
+
+`knowledge-base/wiki/` 本身就是一个 Obsidian 兼容 vault：在 Obsidian 中 Open folder as vault 指向该目录即可。digest 会把概念/实体候选写成 `[[slug|名称]]` 链接（未创建的候选显示为灰色 unresolved 节点，safe-create 落地后自动变实），概念页通过 `Source Evidence` 回链文章，graph view 直接可用。
+
+建议设置：
+
+- Graph view 过滤器填 `-path:log.md -path:index.md -path:overview.md -path:QUESTIONS.md`，隐藏系统页。
+- Graph view 打开 “Existing files only” 的反向选项（显示 unresolved），能看到待 safe-create 的候选。
+- 如以整个 `knowledge-base/` 为 vault，把 `raw/` 加入 Settings → Files & Links → Excluded files，避免原始归档干扰图谱。
+
+存量旧 source 页（P-Graph.1 之前 digest 的）可一次性升级为 wikilink 格式：
+
+```bash
+python scripts/wiki_relink.py            # 全部
+python scripts/wiki_relink.py <slug>     # 指定页面
+```
 
 微信公众号文章在普通抓取返回验证页时会按 `WECHAT_FETCH_STRATEGIES` 顺序 fallback。默认顺序是 `httpx,playwright_ephemeral,playwright_persistent,chrome_cdp`。macOS 会优先使用系统 Google Chrome；其他环境可在 `.env` 设置 `WECHAT_BROWSER_EXECUTABLE_PATH`，或执行 `python -m playwright install chromium` 安装浏览器运行时。
 

@@ -43,6 +43,25 @@ class CandidateRequest(BaseModel):
     source_slug: str
 
 
+# Mirrors scripts/wiki_lint.py semantics.
+_WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
+
+
+def _link_scan_body(frontmatter: dict, body: str) -> str:
+    """Exclude the raw Extracted Content of source pages from link scanning,
+    so literal [[...]] inside archived article text does not create edges."""
+    if frontmatter.get("type") != "source":
+        return body
+    start = body.find("\n## Extracted Content")
+    if start == -1:
+        return body
+    for heading in ("\n## Transcript", "\n## Images / Assets", "\n## Concepts Extracted"):
+        next_section = body.find(heading, start + 1)
+        if next_section != -1:
+            return body[:start] + body[next_section:]
+    return body[:start]
+
+
 def _wiki_root() -> Path:
     return settings.knowledge_base_root / "wiki"
 
@@ -112,6 +131,84 @@ def get_meta_page(name: str) -> dict:
         return {"name": name, "body": "", "missing": True}
     frontmatter, body = _read_page(path)
     return {"name": name, "frontmatter": frontmatter, "body": body, "missing": False}
+
+
+@router.get("/graph")
+def get_graph(include_system: bool = False) -> dict:
+    """Aggregate wiki pages into a link graph.
+
+    Nodes are pages under sources/concepts/entities/synthesis; edges come
+    from body wikilinks, frontmatter supporting_sources, and digest
+    candidate matched_slug values. Unresolved targets become ghost nodes,
+    matching Obsidian's unresolved-link behaviour.
+    """
+    wiki_root = _wiki_root()
+    nodes: dict[str, dict] = {}
+    slug_to_id: dict[str, str] = {}
+    page_links: list[tuple[str, str]] = []  # (source node id, target slug)
+
+    for kind in ("sources", "concepts", "entities", "synthesis"):
+        directory = wiki_root / kind
+        if not directory.exists():
+            continue
+        for path in sorted(directory.glob("*.md")):
+            frontmatter, body = _read_page(path)
+            if frontmatter.get("graph-excluded") is True and not include_system:
+                continue
+            slug = str(frontmatter.get("slug") or path.stem)
+            node_id = f"{kind}/{slug}"
+            nodes[node_id] = {
+                "id": node_id,
+                "kind": kind,
+                "slug": slug,
+                "title": str(frontmatter.get("title") or slug),
+                "confidence": frontmatter.get("confidence"),
+                "review_status": frontmatter.get("review_status"),
+                "digest_status": frontmatter.get("digest_status"),
+                "ghost": False,
+            }
+            slug_to_id.setdefault(slug, node_id)
+            slug_to_id.setdefault(path.stem, node_id)
+
+            targets: set[str] = set()
+            for match in _WIKILINK_RE.findall(_link_scan_body(frontmatter, body)):
+                target = match.strip().split("#", 1)[0].strip()
+                if target and target != slug:
+                    targets.add(target)
+            for support in frontmatter.get("supporting_sources") or []:
+                if isinstance(support, dict) and support.get("source_slug"):
+                    targets.add(str(support["source_slug"]))
+            for candidate in frontmatter.get("digest_candidates") or []:
+                if isinstance(candidate, dict) and candidate.get("matched_slug"):
+                    targets.add(str(candidate["matched_slug"]))
+            page_links.extend((node_id, target) for target in targets)
+
+    edges: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for source_id, target_slug in page_links:
+        target_id = slug_to_id.get(target_slug)
+        if target_id is None:
+            target_id = f"ghost/{target_slug}"
+            nodes.setdefault(
+                target_id,
+                {
+                    "id": target_id,
+                    "kind": "ghost",
+                    "slug": target_slug,
+                    "title": target_slug,
+                    "confidence": None,
+                    "review_status": None,
+                    "digest_status": None,
+                    "ghost": True,
+                },
+            )
+        key = (source_id, target_id)
+        if key in seen or source_id == target_id:
+            continue
+        seen.add(key)
+        edges.append({"source": source_id, "target": target_id})
+
+    return {"nodes": list(nodes.values()), "edges": edges}
 
 
 @router.post("/candidates/plan")

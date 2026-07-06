@@ -129,6 +129,92 @@ def test_candidates_plan_and_safe_create(isolated_app):
         assert again.json()["created"] == []
 
 
+def _write_concept_page(root, slug: str, title: str, source_slug: str) -> None:
+    concepts = root / "wiki" / "concepts"
+    concepts.mkdir(parents=True, exist_ok=True)
+    (concepts / f"{slug}.md").write_text(
+        f"""---
+type: concept
+title: {title}
+slug: {slug}
+confidence: low
+review_status: candidate
+supporting_sources:
+- source_slug: {source_slug}
+  candidate_id: {source_slug}:C1
+---
+# {title}
+
+## Source Evidence
+
+- Source: [[{source_slug}|来源标题]]
+""",
+        encoding="utf-8",
+    )
+
+
+def test_wiki_graph_nodes_edges_and_ghosts(isolated_app):
+    root = isolated_app["knowledge_base"]
+    _write_source_page(root, "src-a", "文章A")
+    _write_concept_page(root, "concept-x", "概念X", "src-a")
+    # source 正文链接一个已存在概念 + 一个未创建的 ghost 目标
+    source_path = root / "wiki" / "sources" / "src-a.md"
+    text = source_path.read_text(encoding="utf-8")
+    source_path.write_text(
+        text + "\n## Concepts Extracted\n\n- [[concept-x|概念X]]\n- [[wei-lai-gai-nian|未来概念]]\n",
+        encoding="utf-8",
+    )
+    # 系统页默认排除
+    (root / "wiki" / "sources" / "sys.md").write_text(
+        "---\ntype: source\ntitle: sys\nslug: sys\ngraph-excluded: true\n---\n# sys\n", encoding="utf-8"
+    )
+    with TestClient(app) as client:
+        graph = client.get("/api/v1/wiki/graph").json()
+        ids = {n["id"] for n in graph["nodes"]}
+        assert "sources/src-a" in ids
+        assert "concepts/concept-x" in ids
+        assert "ghost/wei-lai-gai-nian" in ids
+        assert "sources/sys" not in ids
+        ghost = next(n for n in graph["nodes"] if n["id"] == "ghost/wei-lai-gai-nian")
+        assert ghost["ghost"] is True
+        edge_pairs = {(e["source"], e["target"]) for e in graph["edges"]}
+        # 双向：source→concept（正文链接）与 concept→source（supporting_sources + 正文链接）
+        assert ("sources/src-a", "concepts/concept-x") in edge_pairs
+        assert ("concepts/concept-x", "sources/src-a") in edge_pairs
+        assert ("sources/src-a", "ghost/wei-lai-gai-nian") in edge_pairs
+
+        with_system = client.get("/api/v1/wiki/graph", params={"include_system": True}).json()
+        assert "sources/sys" in {n["id"] for n in with_system["nodes"]}
+
+
+def test_wiki_graph_ignores_links_in_extracted_content(isolated_app):
+    root = isolated_app["knowledge_base"]
+    sources = root / "wiki" / "sources"
+    sources.mkdir(parents=True, exist_ok=True)
+    (sources / "raw-link.md").write_text(
+        """---
+type: source
+title: 原文含链接
+slug: raw-link
+---
+# 原文含链接
+
+## Extracted Content
+
+原文里出现了 [[fake-target]] 字样，不应产生边。
+
+## Concepts Extracted
+
+- 暂无。
+""",
+        encoding="utf-8",
+    )
+    with TestClient(app) as client:
+        graph = client.get("/api/v1/wiki/graph").json()
+        assert "ghost/fake-target" not in {n["id"] for n in graph["nodes"]}
+        assert graph["edges"] == []
+
+
 def test_ui_served_at_root(isolated_app):
     with TestClient(app) as client:
         resp = client.get("/")

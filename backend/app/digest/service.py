@@ -54,6 +54,8 @@ class DigestService:
         warnings = list(provider_result.warnings)
         output = provider_result.output
         status = provider_result.status
+        model = provider_result.model or getattr(self.provider, "model", None)
+        structured_candidates: list[StructuredDigestCandidate] = []
 
         if output is not None:
             validation = self.validator.validate(
@@ -64,7 +66,16 @@ class DigestService:
             output = validation.output
             warnings.extend(validation.warnings)
             if output is not None:
-                body = _apply_digest_sections(body, output, digest_input)
+                structured_candidates = _structured_candidates(
+                    output,
+                    digest_input=digest_input,
+                    frontmatter=frontmatter,
+                    model=model,
+                    content_sha256=digest_input.content_sha256,
+                )
+                body = _apply_digest_sections(
+                    body, output, digest_input, structured_candidates=structured_candidates
+                )
                 status = "success"
             else:
                 status = "warning"
@@ -72,11 +83,12 @@ class DigestService:
         frontmatter = _apply_digest_frontmatter(
             frontmatter,
             status=status,
-            model=provider_result.model or getattr(self.provider, "model", None),
+            model=model,
             content_sha256=digest_input.content_sha256,
             warnings=warnings,
             output=output,
             digest_input=digest_input,
+            structured_candidates=structured_candidates,
         )
         source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
         return DigestRunResult(
@@ -113,6 +125,7 @@ def _apply_digest_frontmatter(
     warnings: list[str],
     output: DigestOutput | None,
     digest_input: DigestInput,
+    structured_candidates: list[StructuredDigestCandidate],
 ) -> dict:
     data = dict(frontmatter)
     data["digest_status"] = status
@@ -123,13 +136,6 @@ def _apply_digest_frontmatter(
     if digest_input.is_personal_writing:
         data["source_type"] = "personal-writing"
     if output is not None:
-        structured_candidates = _structured_candidates(
-            output,
-            digest_input=digest_input,
-            frontmatter=data,
-            model=model,
-            content_sha256=content_sha256,
-        )
         existing_tags = data.get("tags") or []
         if not isinstance(existing_tags, list):
             existing_tags = [str(existing_tags)]
@@ -248,11 +254,20 @@ def _wiki_root_for_source(source_path: Path) -> Path | None:
     return None
 
 
-def _apply_digest_sections(body: str, output: DigestOutput, digest_input: DigestInput) -> str:
+def _apply_digest_sections(
+    body: str,
+    output: DigestOutput,
+    digest_input: DigestInput,
+    *,
+    structured_candidates: list[StructuredDigestCandidate],
+) -> str:
+    concepts = [c for c in structured_candidates if c.kind == "concept"]
+    entities = [c for c in structured_candidates if c.kind == "entity"]
+    linkable = not digest_input.is_personal_writing
     body = _replace_section(body, "Summary", output.summary or "暂无摘要。")
     body = _replace_section(body, "Key Points", _format_points(output.key_points))
-    body = _replace_section(body, "Concepts Extracted", _format_candidates(output.concept_candidates))
-    body = _replace_section(body, "Entities Extracted", _format_candidates(output.entity_candidates))
+    body = _replace_section(body, "Concepts Extracted", _format_candidates(concepts, linkable=linkable))
+    body = _replace_section(body, "Entities Extracted", _format_candidates(entities, linkable=linkable))
     body = _replace_section(body, "Evidence", _format_evidence(digest_input))
     body = _replace_section(body, "Limitations", _format_list(output.limitations, fallback="- 暂无。"))
     body = _replace_section(body, "Related Questions", _format_list(output.related_questions, fallback="- 暂无。"))
@@ -278,17 +293,34 @@ def _format_points(points) -> str:
     return "\n".join(f"- {point.text} (evidence: {', '.join(point.evidence)})" for point in points)
 
 
-def _format_candidates(candidates: list[DigestCandidate]) -> str:
+def _format_candidates(candidates: list[StructuredDigestCandidate], *, linkable: bool = True) -> str:
     if not candidates:
         return "- 暂无。"
     lines = []
     for candidate in candidates:
         description = f" - {candidate.description}" if candidate.description else ""
         lines.append(
-            f"- {candidate.name} (candidate, confidence: {candidate.confidence})"
+            f"- {_candidate_label(candidate, linkable=linkable)} (candidate, confidence: {candidate.confidence})"
             f"{description} (evidence: {', '.join(candidate.evidence)})"
         )
     return "\n".join(lines)
+
+
+def _candidate_label(candidate: StructuredDigestCandidate, *, linkable: bool) -> str:
+    """Render a candidate as an Obsidian-style wikilink where possible.
+
+    Matched candidates link to the existing page; unmatched ones link to the
+    slug a safe-create would use, which Obsidian shows as an unresolved
+    (ghost) node until the draft page lands. Personal-writing sources keep
+    plain text so the author's own framing does not create knowledge-graph
+    edges that look like external facts.
+    """
+    if not linkable:
+        return candidate.name
+    slug = candidate.matched_slug or make_slug(candidate.name, fallback="")
+    if not slug:
+        return candidate.name
+    return f"[[{slug}|{candidate.name}]]"
 
 
 def _format_list(items: list[str], *, fallback: str) -> str:

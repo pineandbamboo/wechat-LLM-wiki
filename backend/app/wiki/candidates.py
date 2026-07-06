@@ -56,6 +56,7 @@ class ConceptEntityPlanAction:
     description: str | None
     source_slug: str
     source_path: str
+    source_title: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -70,6 +71,7 @@ class ConceptEntityPlanAction:
             "description": self.description,
             "source_slug": self.source_slug,
             "source_path": self.source_path,
+            "source_title": self.source_title,
         }
 
 
@@ -168,6 +170,7 @@ class ConceptEntityPlanner:
             "description": str(description) if description else None,
             "source_slug": source_slug,
             "source_path": source.as_posix(),
+            "source_title": str(source_frontmatter.get("title") or source_slug),
         }
         if kind not in {"concept", "entity"}:
             return ConceptEntityPlanAction(
@@ -325,12 +328,13 @@ def _candidate_page(action: ConceptEntityPlanAction) -> str:
         "candidate_id": action.candidate_id,
         "evidence": action.evidence,
     }
+    aliases = [action.candidate_name] if action.candidate_name != action.target_slug else []
     if action.kind == "concept":
         frontmatter = {
             "type": "concept",
             "title": action.candidate_name,
             "slug": action.target_slug,
-            "aliases": [],
+            "aliases": aliases,
             "date": today,
             "updated": today,
             "source_count": 1,
@@ -347,7 +351,7 @@ def _candidate_page(action: ConceptEntityPlanAction) -> str:
             "type": "entity",
             "title": action.candidate_name,
             "slug": action.target_slug,
-            "aliases": [],
+            "aliases": aliases,
             "entity_type": "unknown",
             "date": today,
             "updated": today,
@@ -367,7 +371,7 @@ def _candidate_page(action: ConceptEntityPlanAction) -> str:
 
 ## Source Evidence
 
-- Source: [[{action.source_slug}]]
+- Source: [[{action.source_slug}|{action.source_title or action.source_slug}]]
 - Candidate: `{action.candidate_id}`
 - Evidence anchors: {", ".join(action.evidence)}
 

@@ -170,8 +170,8 @@ async def test_digest_service_writes_frontmatter_and_sections(tmp_path):
     assert fm["digest_warnings"] == []
     assert "Digest summary." in body
     assert "- Digest point. (evidence: E1)" in body
-    assert "- Digest Core (candidate, confidence: low) - The digest stage. (evidence: E1)" in body
-    assert "- DeepSeek (candidate, confidence: low) - The configured provider. (evidence: E1)" in body
+    assert "- [[digest-core|Digest Core]] (candidate, confidence: low) - The digest stage. (evidence: E1)" in body
+    assert "- [[deepseek|DeepSeek]] (candidate, confidence: low) - The configured provider. (evidence: E1)" in body
     assert "## Evidence" in body
     assert "- E1 [Extracted Content] Digest evidence paragraph." in body
     assert "## Confidence Notes" in body

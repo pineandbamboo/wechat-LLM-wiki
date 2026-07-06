@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com"
     digest_model: str = "deepseek-v4-pro"
     digest_timeout_seconds: int = 60
+    # Long-document deep digest: content above the threshold is split into
+    # heading-aware chunks, digested per chunk, then synthesized into a
+    # document-level outline. Costs roughly (chunks + 1) model calls.
+    digest_chunk_threshold_chars: int = 12000
+    digest_chunk_chars: int = 6000
+    digest_max_chunks: int = 24
+    digest_max_output_tokens: int = 6000
+    digest_max_candidates_per_kind: int = 50
 
     weknora_base_url: str | None = None
     weknora_api_key: str | None = None

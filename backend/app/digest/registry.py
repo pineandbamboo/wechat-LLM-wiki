@@ -39,6 +39,7 @@ def build_digest_provider(api_key_provider: ApiKeyCredentialProvider | None = No
         "base_url": base_url,
         "model": model,
         "timeout_seconds": settings.digest_timeout_seconds,
+        "max_output_tokens": settings.digest_max_output_tokens,
     }
     if provider_class is OpenAICompatibleDigestProvider:
         kwargs["name"] = profile

@@ -234,6 +234,7 @@ async def test_digest_service_writes_structured_candidates_to_frontmatter(tmp_pa
             "model": "deepseek-v4-pro",
             "content_sha256": fm["digest_content_sha256"],
             "external_fact_support": True,
+            "group": None,
         },
         {
             "id": "digest-target:E1",
@@ -249,6 +250,7 @@ async def test_digest_service_writes_structured_candidates_to_frontmatter(tmp_pa
             "model": "deepseek-v4-pro",
             "content_sha256": fm["digest_content_sha256"],
             "external_fact_support": True,
+            "group": None,
         },
     ]
     assert fm["ai_enrichment"]["digest"]["candidate_count"] == 2

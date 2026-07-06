@@ -1,6 +1,8 @@
 # Project Progress
 
-Last updated: 2026-07-05
+Last updated: 2026-07-06
+
+2026-07-06 完成 P-Deep 长文档深挖 digest（针对"一本书只拆出几个点、无知识骨架"）：超过 `DIGEST_CHUNK_THRESHOLD_CHARS`（默认 12000 字符）的文档改为分块深挖——从 raw 包 content.md 读取**完整全文**（修复 source 页 5 万字符截断导致后半本书从未参与 digest 的问题），按标题感知切块（`DIGEST_CHUNK_CHARS`=6000，`DIGEST_MAX_CHUNKS`=24），逐块 digest（锚点命名空间 E{章}-{段}），候选按 slug 跨块去重合并（记录首次出现块 `group`，每类上限 `DIGEST_MAX_CANDIDATES_PER_KIND`=50），最后一轮文档级综合产出全书摘要与「Structure Outline」章节大纲（概念名严格对齐已提取候选，未证实名称剔除；综合轮失败时确定性回退拼装）。source 页新增 Structure Outline 段（章节→概念 wikilink）；safe-create 页面写入同块共现的 Related Concepts 低置信互链，图谱从星形变网状。模型输出上限提为可配 `DIGEST_MAX_OUTPUT_TOKENS`=6000，prompt 增加全面覆盖要求。成本约 (块数+1) 次模型调用。新增 8 项测试，全量 140 通过。
 
 2026-07-05 完成 P-Graph（Obsidian 适配与关系图，计划见 `docs/OBSIDIAN_GRAPH_PLAN.md`）：digest 候选渲染为 `[[slug|名称]]` 双向 wikilink（matched 链现有页、unmatched 链 safe-create 预期 slug 形成 ghost 节点、personal-writing 保持纯文本不产生知识图边）；safe-create 页 Source Evidence 带标题别名回链并写入 aliases；`scripts/wiki_relink.py` 幂等升级存量页面；新增 `GET /api/v1/wiki/graph` 聚合端点（正文 wikilink + supporting_sources + matched_slug 三源去重，ghost 节点，系统页默认排除）；Web 控制台新增零依赖 canvas 力导向「图谱」页（kind 过滤、搜索高亮、拖拽缩放、点击跳页）。`knowledge-base/wiki/` 可直接作为 Obsidian vault 打开，README 增加使用章节。全量 130 测试通过；live 冒烟验证 ghost→safe-create→双向边闭环。
 

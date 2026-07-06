@@ -43,6 +43,7 @@ class OpenAICompatibleDigestProvider:
         base_url: str,
         model: str,
         timeout_seconds: int = 60,
+        max_output_tokens: int = 6000,
         client_factory: Callable[..., httpx.AsyncClient] = httpx.AsyncClient,
     ) -> None:
         self.name = name
@@ -50,6 +51,7 @@ class OpenAICompatibleDigestProvider:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout_seconds = timeout_seconds
+        self.max_output_tokens = max_output_tokens
         self.client_factory = client_factory
 
     def configured(self) -> bool:
@@ -71,7 +73,7 @@ class OpenAICompatibleDigestProvider:
             ],
             "response_format": {"type": "json_object"},
             "stream": False,
-            "max_tokens": 4000,
+            "max_tokens": self.max_output_tokens,
         }
         try:
             async with self.client_factory(timeout=self.timeout_seconds) as client:
@@ -125,6 +127,7 @@ class DeepSeekDigestProvider(OpenAICompatibleDigestProvider):
         base_url: str,
         model: str,
         timeout_seconds: int = 60,
+        max_output_tokens: int = 6000,
         client_factory: Callable[..., httpx.AsyncClient] = httpx.AsyncClient,
     ) -> None:
         super().__init__(
@@ -133,6 +136,7 @@ class DeepSeekDigestProvider(OpenAICompatibleDigestProvider):
             base_url=base_url,
             model=model,
             timeout_seconds=timeout_seconds,
+            max_output_tokens=max_output_tokens,
             client_factory=client_factory,
         )
 
@@ -157,7 +161,8 @@ Return exactly one JSON object with these fields:
   "entity_candidates": [{"name": "Entity", "description": "what it is", "evidence": ["E1"], "confidence": "low"}],
   "related_questions": ["question"],
   "limitations": ["limitation"],
-  "confidence_notes": ["confidence note"]
+  "confidence_notes": ["confidence note"],
+  "outline": [{"title": "Chapter or section", "summary": "one-line summary", "concepts": ["Concept"]}]
 }
 
 Rules:
@@ -167,6 +172,8 @@ Rules:
 - Do not invent facts beyond the provided evidence.
 - Keep all candidate confidence values low unless the user evidence itself explicitly justifies medium.
 - For personal-writing sources, describe the author's position without treating it as external factual support.
+- Be comprehensive: extract EVERY distinct, non-generic concept and entity the evidence genuinely supports (a chapter-sized input typically yields 4-10 concepts plus its entities). Prefer coverage over brevity; never collapse distinct ideas into one candidate.
+- "outline" is only for inputs that span multiple chapters/sections; return [] otherwise. Outline concepts must reuse concept_candidates names exactly.
 """
 
 

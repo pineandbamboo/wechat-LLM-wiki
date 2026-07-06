@@ -1,17 +1,30 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
+from app.core.config import settings
+from app.digest.chunking import ContentChunk, split_content
 from app.digest.input import build_digest_input_from_markdown
-from app.digest.models import DigestCandidate, DigestInput, DigestOutput, StructuredDigestCandidate
+from app.digest.models import (
+    DigestCandidate,
+    DigestInput,
+    DigestOutput,
+    EvidenceAnchor,
+    OutlineChapter,
+    StructuredDigestCandidate,
+)
 from app.digest.providers import DigestProvider
 from app.digest.registry import build_digest_provider
 from app.digest.validator import DigestValidator
+from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -37,17 +50,30 @@ class DigestService:
         frontmatter, body = _split_frontmatter(text)
         digest_input = build_digest_input_from_markdown(text, source_path=source_path.as_posix())
 
+        full_content = _load_full_content(source_path, frontmatter, digest_input)
+        use_chunked = (
+            len(full_content) > settings.digest_chunk_threshold_chars
+            and not digest_input.is_personal_writing
+            and self.provider.configured()
+        )
+        content_sha = sha256_text(full_content) if use_chunked else digest_input.content_sha256
+
         if (
             not force
             and frontmatter.get("digest_status") == "success"
-            and frontmatter.get("digest_content_sha256") == digest_input.content_sha256
+            and frontmatter.get("digest_content_sha256") == content_sha
         ):
             return DigestRunResult(
                 status="unchanged",
                 source_path=source_path,
-                content_sha256=digest_input.content_sha256,
+                content_sha256=content_sha,
                 model=frontmatter.get("digest_model"),
                 warnings=[],
+            )
+
+        if use_chunked:
+            return await self._digest_chunked(
+                source_path, frontmatter, body, digest_input, full_content, content_sha
             )
 
         provider_result = await self.provider.digest(digest_input)
@@ -99,6 +125,192 @@ class DigestService:
             warnings=warnings,
         )
 
+    async def _digest_chunked(
+        self,
+        source_path: Path,
+        frontmatter: dict,
+        body: str,
+        digest_input: DigestInput,
+        full_content: str,
+        content_sha: str,
+    ) -> DigestRunResult:
+        """Deep digest for long documents: per-chapter passes + a synthesis pass.
+
+        Produces comprehensive merged candidates and a Structure Outline so a
+        book yields a knowledge skeleton instead of a handful of points.
+        """
+        chunks = split_content(
+            full_content,
+            target_chars=settings.digest_chunk_chars,
+            max_chunks=settings.digest_max_chunks,
+        )
+        model = getattr(self.provider, "model", None)
+        warnings: list[str] = []
+        chunk_results: list[tuple[ContentChunk, DigestOutput]] = []
+        all_anchors: list[EvidenceAnchor] = []
+
+        for chunk in chunks:
+            anchors = _chunk_anchors(chunk)
+            all_anchors.extend(anchors)
+            chunk_input = DigestInput(
+                title=f"{digest_input.title}（{chunk.index}/{len(chunks)}：{chunk.heading}）",
+                source_path=digest_input.source_path,
+                source_type=digest_input.source_type,
+                frontmatter=digest_input.frontmatter,
+                frontmatter_yaml=digest_input.frontmatter_yaml,
+                content=chunk.text,
+                content_sha256=content_sha,
+                evidence_anchors=anchors,
+                is_personal_writing=False,
+            )
+            try:
+                result = await self.provider.digest(chunk_input)
+            except Exception as exc:  # keep going; a bad chunk must not sink the book
+                logger.exception("chunk digest failed for %s chunk %s", source_path, chunk.index)
+                warnings.append(f"chunk {chunk.index}: digest call failed: {exc}")
+                continue
+            warnings.extend(f"chunk {chunk.index}: {w}" for w in result.warnings)
+            output = result.output
+            if output is not None:
+                validation = self.validator.validate(
+                    output,
+                    valid_anchor_ids={anchor.id for anchor in anchors},
+                    is_personal_writing=False,
+                )
+                output = validation.output
+                warnings.extend(f"chunk {chunk.index}: {w}" for w in validation.warnings)
+            if output is not None:
+                chunk_results.append((chunk, output))
+
+        if not chunk_results:
+            warnings.append("chunked digest produced no usable chunk output")
+            frontmatter = _apply_digest_frontmatter(
+                frontmatter,
+                status="warning",
+                model=model,
+                content_sha256=content_sha,
+                warnings=warnings,
+                output=None,
+                digest_input=digest_input,
+                structured_candidates=[],
+                digest_mode="chunked",
+                digest_chunks=len(chunks),
+            )
+            source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
+            return DigestRunResult(
+                status="warning",
+                source_path=source_path,
+                content_sha256=content_sha,
+                model=frontmatter.get("digest_model"),
+                warnings=warnings,
+            )
+
+        merged, dropped = _merge_chunk_candidates(
+            chunk_results, per_kind_cap=settings.digest_max_candidates_per_kind
+        )
+        if dropped:
+            warnings.append(f"candidate cap reached; dropped {dropped} low-frequency candidates")
+        structured = _structured_from_merged(
+            merged,
+            digest_input=digest_input,
+            frontmatter=frontmatter,
+            model=model,
+            content_sha256=content_sha,
+        )
+
+        synthesis, synth_warnings = await self._synthesize(digest_input, chunk_results, structured)
+        warnings.extend(synth_warnings)
+        final_output = synthesis or _fallback_synthesis(chunk_results, structured)
+        final_output = _merge_tags_into_output(final_output, chunk_results)
+        outline = _grounded_outline(final_output.outline, chunk_results, structured)
+
+        body = _apply_digest_sections(
+            body,
+            final_output,
+            digest_input,
+            structured_candidates=structured,
+            evidence_anchors=all_anchors,
+            outline_markdown=_format_outline(outline, structured),
+        )
+        frontmatter = _apply_digest_frontmatter(
+            frontmatter,
+            status="success",
+            model=model,
+            content_sha256=content_sha,
+            warnings=warnings,
+            output=final_output,
+            digest_input=digest_input,
+            structured_candidates=structured,
+            digest_mode="chunked",
+            digest_chunks=len(chunks),
+        )
+        source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
+        return DigestRunResult(
+            status="success",
+            source_path=source_path,
+            content_sha256=content_sha,
+            model=frontmatter.get("digest_model"),
+            warnings=warnings,
+        )
+
+    async def _synthesize(
+        self,
+        digest_input: DigestInput,
+        chunk_results: list[tuple[ContentChunk, DigestOutput]],
+        structured: list[StructuredDigestCandidate],
+    ) -> tuple[DigestOutput | None, list[str]]:
+        """Document-level pass over chapter summaries to build the skeleton."""
+        pseudo_anchors = [
+            EvidenceAnchor(
+                id=f"S{chunk.index}",
+                section="Chapter Summary",
+                text=f"{chunk.heading}: {(output.summary or '')[:280]}",
+            )
+            for chunk, output in chunk_results
+        ]
+        concept_names = [c.name for c in structured if c.kind == "concept"][:80]
+        content = "\n\n".join(
+            f"## {chunk.heading}\n{output.summary or ''}" for chunk, output in chunk_results
+        )
+        content += "\n\n## Extracted concept candidates\n" + "\n".join(f"- {n}" for n in concept_names)
+        synth_input = DigestInput(
+            title=f"{digest_input.title}（document synthesis）",
+            source_path=digest_input.source_path,
+            source_type=digest_input.source_type,
+            frontmatter=digest_input.frontmatter,
+            frontmatter_yaml=digest_input.frontmatter_yaml,
+            content=content,
+            content_sha256=digest_input.content_sha256,
+            evidence_anchors=pseudo_anchors,
+            is_personal_writing=False,
+        )
+        try:
+            result = await self.provider.digest(synth_input)
+        except Exception as exc:
+            logger.exception("synthesis digest failed for %s", digest_input.source_path)
+            return None, [f"synthesis: digest call failed: {exc}"]
+        warnings = [f"synthesis: {w}" for w in result.warnings]
+        output = result.output
+        if output is None:
+            return None, warnings
+        validation = self.validator.validate(
+            output,
+            valid_anchor_ids={anchor.id for anchor in pseudo_anchors},
+            is_personal_writing=False,
+        )
+        warnings.extend(f"synthesis: {w}" for w in validation.warnings)
+        output = validation.output
+        if output is None:
+            return None, warnings
+        # Rewrite chapter-summary pseudo anchors to a real anchor of that chunk
+        # so the persisted Evidence section stays self-contained.
+        anchor_map = {
+            f"S{chunk.index}": f"E{chunk.index}-1" for chunk, _ in chunk_results
+        }
+        for point in output.key_points:
+            point.evidence = [anchor_map.get(ev, ev) for ev in point.evidence]
+        return output, warnings
+
 
 def _split_frontmatter(text: str) -> tuple[dict, str]:
     if not text.startswith("---"):
@@ -126,6 +338,8 @@ def _apply_digest_frontmatter(
     output: DigestOutput | None,
     digest_input: DigestInput,
     structured_candidates: list[StructuredDigestCandidate],
+    digest_mode: str = "single",
+    digest_chunks: int | None = None,
 ) -> dict:
     data = dict(frontmatter)
     data["digest_status"] = status
@@ -133,6 +347,9 @@ def _apply_digest_frontmatter(
     data["digest_content_sha256"] = content_sha256
     data["digest_generated_at"] = datetime.now(timezone.utc).isoformat()
     data["digest_warnings"] = warnings
+    data["digest_mode"] = digest_mode
+    if digest_chunks is not None:
+        data["digest_chunks"] = digest_chunks
     if digest_input.is_personal_writing:
         data["source_type"] = "personal-writing"
     if output is not None:
@@ -260,19 +477,39 @@ def _apply_digest_sections(
     digest_input: DigestInput,
     *,
     structured_candidates: list[StructuredDigestCandidate],
+    evidence_anchors: list[EvidenceAnchor] | None = None,
+    outline_markdown: str | None = None,
 ) -> str:
     concepts = [c for c in structured_candidates if c.kind == "concept"]
     entities = [c for c in structured_candidates if c.kind == "entity"]
     linkable = not digest_input.is_personal_writing
+    anchors = evidence_anchors if evidence_anchors is not None else digest_input.evidence_anchors
     body = _replace_section(body, "Summary", output.summary or "暂无摘要。")
     body = _replace_section(body, "Key Points", _format_points(output.key_points))
+    if outline_markdown is not None:
+        body = _upsert_outline_section(body, outline_markdown)
     body = _replace_section(body, "Concepts Extracted", _format_candidates(concepts, linkable=linkable))
     body = _replace_section(body, "Entities Extracted", _format_candidates(entities, linkable=linkable))
-    body = _replace_section(body, "Evidence", _format_evidence(digest_input))
+    body = _replace_section(body, "Evidence", _format_evidence(anchors))
     body = _replace_section(body, "Limitations", _format_list(output.limitations, fallback="- 暂无。"))
     body = _replace_section(body, "Related Questions", _format_list(output.related_questions, fallback="- 暂无。"))
     body = _replace_section(body, "Confidence Notes", _format_list(output.confidence_notes, fallback="- 暂无。"))
     return body
+
+
+def _upsert_outline_section(body: str, outline_markdown: str) -> str:
+    """Place Structure Outline right after Key Points on first insertion."""
+    if "## Structure Outline" in body:
+        return _replace_section(body, "Structure Outline", outline_markdown)
+    marker = "## Key Points"
+    start = body.find(marker)
+    if start == -1:
+        return _replace_section(body, "Structure Outline", outline_markdown)
+    next_start = body.find("\n## ", start + len(marker))
+    block = f"\n## Structure Outline\n\n{outline_markdown.rstrip()}\n"
+    if next_start == -1:
+        return body.rstrip() + block
+    return body[:next_start] + block + body[next_start:]
 
 
 def _replace_section(body: str, heading: str, replacement: str) -> str:
@@ -329,9 +566,229 @@ def _format_list(items: list[str], *, fallback: str) -> str:
     return "\n".join(f"- {item}" for item in items)
 
 
-def _format_evidence(digest_input: DigestInput) -> str:
-    if not digest_input.evidence_anchors:
+def _format_evidence(anchors: list[EvidenceAnchor], *, max_rendered: int = 500, text_limit: int = 240) -> str:
+    if not anchors:
         return "- 暂无。"
-    return "\n".join(
-        f"- {anchor.id} [{anchor.section}] {anchor.text}" for anchor in digest_input.evidence_anchors
+    lines = [
+        f"- {anchor.id} [{anchor.section}] {anchor.text[:text_limit]}"
+        for anchor in anchors[:max_rendered]
+    ]
+    if len(anchors) > max_rendered:
+        lines.append(f"- …… 其余 {len(anchors) - max_rendered} 条锚点略（完整原文见 raw 包 content.md）。")
+    return "\n".join(lines)
+
+
+def _load_full_content(source_path: Path, frontmatter: dict, digest_input: DigestInput) -> str:
+    """Prefer the untruncated raw content.md for long documents.
+
+    Source pages cap Extracted Content for readability, so a book's second
+    half never reaches the page. The raw package keeps the full text.
+    """
+    raw_dir = _resolve_raw_dir(source_path, frontmatter.get("raw_path") or frontmatter.get("raw_package_path"))
+    if raw_dir is not None:
+        content_md = raw_dir / "content.md"
+        if content_md.exists():
+            try:
+                raw_text = content_md.read_text(encoding="utf-8")
+            except OSError:
+                logger.warning("could not read raw content for %s", source_path)
+                raw_text = ""
+            if len(raw_text) > len(digest_input.content):
+                return raw_text
+    return digest_input.content
+
+
+def _resolve_raw_dir(source_path: Path, raw_path_value) -> Path | None:
+    if not raw_path_value:
+        return None
+    path = Path(str(raw_path_value))
+    if path.exists():
+        return path
+    # raw_path may have been recorded relative to a different working
+    # directory; re-anchor it under this page's knowledge base root.
+    parts = path.parts
+    if "raw" in parts:
+        kb_root = source_path.parent.parent.parent  # wiki/sources/x.md -> kb root
+        candidate = kb_root.joinpath(*parts[parts.index("raw"):])
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def _chunk_anchors(chunk: ContentChunk) -> list[EvidenceAnchor]:
+    from app.digest.input import _paragraphs  # shared paragraph splitting semantics
+
+    anchors: list[EvidenceAnchor] = []
+    for paragraph in _paragraphs(chunk.text):
+        anchors.append(
+            EvidenceAnchor(
+                id=f"E{chunk.index}-{len(anchors) + 1}",
+                section=chunk.heading or f"第 {chunk.index} 部分",
+                text=paragraph[:600],
+            )
+        )
+    return anchors
+
+
+def _merge_chunk_candidates(
+    chunk_results: list[tuple[ContentChunk, DigestOutput]],
+    *,
+    per_kind_cap: int,
+) -> tuple[list[dict], int]:
+    """Deduplicate candidates across chunks by slug; merge evidence.
+
+    Returns (merged list ordered concepts-then-entities by frequency, dropped count).
+    """
+    merged: dict[tuple[str, str], dict] = {}
+    order: list[tuple[str, str]] = []
+    for chunk, output in chunk_results:
+        for kind, items in (("concept", output.concept_candidates), ("entity", output.entity_candidates)):
+            for cand in items:
+                name = (cand.name or "").strip()
+                if not name:
+                    continue
+                key = (kind, make_slug(name, fallback=name.lower()))
+                entry = merged.get(key)
+                if entry is None:
+                    entry = {
+                        "kind": kind,
+                        "name": name,
+                        "description": cand.description,
+                        "evidence": [],
+                        "group": chunk.index,
+                        "count": 0,
+                        "appearance": len(order),
+                    }
+                    merged[key] = entry
+                    order.append(key)
+                entry["count"] += 1
+                if not entry["description"] and cand.description:
+                    entry["description"] = cand.description
+                for ev in cand.evidence:
+                    if ev not in entry["evidence"] and len(entry["evidence"]) < 8:
+                        entry["evidence"].append(ev)
+    dropped = 0
+    result: list[dict] = []
+    for kind in ("concept", "entity"):
+        entries = [merged[key] for key in order if key[0] == kind]
+        entries.sort(key=lambda e: (-e["count"], e["appearance"]))
+        result.extend(entries[:per_kind_cap])
+        dropped += max(0, len(entries) - per_kind_cap)
+    return result, dropped
+
+
+def _structured_from_merged(
+    merged: list[dict],
+    *,
+    digest_input: DigestInput,
+    frontmatter: dict,
+    model: str | None,
+    content_sha256: str,
+) -> list[StructuredDigestCandidate]:
+    source_slug = str(frontmatter.get("slug") or Path(digest_input.source_path).stem)
+    structured: list[StructuredDigestCandidate] = []
+    counters = {"concept": 0, "entity": 0}
+    for entry in merged:
+        kind = entry["kind"]
+        counters[kind] += 1
+        candidate_id = f"{source_slug}:{'C' if kind == 'concept' else 'E'}{counters[kind]}"
+        base = _structured_candidate(
+            DigestCandidate(
+                name=entry["name"],
+                description=entry["description"],
+                evidence=entry["evidence"],
+                confidence="low",
+            ),
+            kind=kind,
+            candidate_id=candidate_id,
+            digest_input=digest_input,
+            model=model,
+            content_sha256=content_sha256,
+        )
+        structured.append(base.model_copy(update={"group": entry["group"]}))
+    return structured
+
+
+def _fallback_synthesis(
+    chunk_results: list[tuple[ContentChunk, DigestOutput]],
+    structured: list[StructuredDigestCandidate],
+) -> DigestOutput:
+    """Deterministic skeleton when the synthesis call fails: chapter headings
+    plus each chapter's own concepts still form a usable outline."""
+    by_group: dict[int, list[str]] = {}
+    for candidate in structured:
+        if candidate.kind == "concept" and candidate.group is not None:
+            by_group.setdefault(candidate.group, []).append(candidate.name)
+    outline = [
+        OutlineChapter(
+            title=chunk.heading or f"第 {chunk.index} 部分",
+            summary=(output.summary or "")[:160] or None,
+            concepts=by_group.get(chunk.index, [])[:8],
+        )
+        for chunk, output in chunk_results
+    ]
+    key_points = []
+    for chunk, output in chunk_results:
+        key_points.extend(output.key_points[:2])
+    summary = " ".join((output.summary or "").strip() for _, output in chunk_results[:6]).strip()
+    return DigestOutput(
+        summary=summary[:1200] or "暂无摘要。",
+        key_points=key_points[:20],
+        tags=[],
+        related_questions=[],
+        limitations=["文档级综合轮失败，此大纲由各章节结果确定性拼装。"],
+        confidence_notes=["章节级候选未经全书交叉验证，置信度保持 low。"],
+        outline=outline,
     )
+
+
+def _merge_tags_into_output(
+    output: DigestOutput, chunk_results: list[tuple[ContentChunk, DigestOutput]]
+) -> DigestOutput:
+    tags: list[str] = []
+    for tag in output.tags + [t for _, o in chunk_results for t in o.tags]:
+        if tag and tag not in tags:
+            tags.append(tag)
+    return output.model_copy(update={"tags": tags[:20]})
+
+
+def _grounded_outline(
+    outline: list[OutlineChapter],
+    chunk_results: list[tuple[ContentChunk, DigestOutput]],
+    structured: list[StructuredDigestCandidate],
+) -> list[OutlineChapter]:
+    """Keep only outline concepts that exist among extracted candidates, so
+    the skeleton never contains unevidenced names. Falls back to per-chapter
+    extraction when the model returned no outline."""
+    known = {c.name for c in structured if c.kind == "concept"}
+    grounded = [
+        OutlineChapter(
+            title=chapter.title,
+            summary=chapter.summary,
+            concepts=[name for name in chapter.concepts if name in known],
+        )
+        for chapter in outline
+        if chapter.title.strip()
+    ]
+    if grounded:
+        return grounded
+    return _fallback_synthesis(chunk_results, structured).outline
+
+
+def _format_outline(outline: list[OutlineChapter], structured: list[StructuredDigestCandidate]) -> str:
+    if not outline:
+        return "- 暂无。"
+    name_to_slug: dict[str, str] = {}
+    for candidate in structured:
+        slug = candidate.matched_slug or make_slug(candidate.name, fallback="")
+        if slug:
+            name_to_slug[candidate.name] = slug
+    lines: list[str] = []
+    for chapter in outline:
+        suffix = f" — {chapter.summary}" if chapter.summary else ""
+        lines.append(f"- **{chapter.title}**{suffix}")
+        for name in chapter.concepts:
+            slug = name_to_slug.get(name)
+            label = f"[[{slug}|{name}]]" if slug else name
+            lines.append(f"  - {label}")
+    return "\n".join(lines)

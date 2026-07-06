@@ -2,7 +2,7 @@
 
 Last updated: 2026-07-05
 
-2026-07-05 完成 P-Graph（Obsidian 适配与关系图，计划见 `docs/OBSIDIAN_GRAPH_PLAN.md`）：digest 候选渲染为 `[[slug|名称]]` 双向 wikilink（matched 链现有页、unmatched 链 safe-create 预期 slug 形成 ghost 节点、personal-writing 保持纯文本不产生知识图边）；safe-create 页 Source Evidence 带标题别名回链并写入 aliases；`scripts/wiki_relink.py` 幂等升级存量页面；新增 `GET /api/v1/wiki/graph` 聚合端点（正文 wikilink + supporting_sources + matched_slug 三源去重，ghost 节点，系统页默认排除）；Web 控制台新增零依赖 canvas 力导向「图谱」页（kind 过滤、搜索高亮、拖拽缩放、点击跳页）。`knowledge-base/wiki/` 可直接作为 Obsidian vault 打开，README 增加使用章节。全量 132 测试通过；live 冒烟验证 ghost→safe-create→双向边闭环。
+2026-07-05 完成 P-Graph（Obsidian 适配与关系图，计划见 `docs/OBSIDIAN_GRAPH_PLAN.md`）：digest 候选渲染为 `[[slug|名称]]` 双向 wikilink（matched 链现有页、unmatched 链 safe-create 预期 slug 形成 ghost 节点、personal-writing 保持纯文本不产生知识图边）；safe-create 页 Source Evidence 带标题别名回链并写入 aliases；`scripts/wiki_relink.py` 幂等升级存量页面；新增 `GET /api/v1/wiki/graph` 聚合端点（正文 wikilink + supporting_sources + matched_slug 三源去重，ghost 节点，系统页默认排除）；Web 控制台新增零依赖 canvas 力导向「图谱」页（kind 过滤、搜索高亮、拖拽缩放、点击跳页）。`knowledge-base/wiki/` 可直接作为 Obsidian vault 打开，README 增加使用章节。全量 130 测试通过；live 冒烟验证 ghost→safe-create→双向边闭环。
 
 2026-07-05 完成 MVP Web UI（分支 `claude/quality-hardening`）：FastAPI 直接托管零构建单页控制台（`backend/app/static/index.html`），覆盖摄入控制台（URL/文本提交、状态轮询、结构化错误、失败重试）、Wiki 浏览（sources/concepts/entities/synthesis + index/overview/QUESTIONS/log，轻量 Markdown 渲染与 wikilink 跳转）、digest 候选审阅（plan dry-run 与 safe-create；merge/rename/dedup/confidence promotion 保持 plan-only）。后端新增 `GET /items` 列表与 `/wiki` 只读+安全写 API（slug 校验 + resolve 包含性检查防路径穿越）。新增 7 个 API 测试，全量 124 通过；uvicorn 冒烟覆盖 text ingest → source page → wiki 读取 → plan 全链路。
 

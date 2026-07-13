@@ -98,6 +98,7 @@ class ConceptEntityPlan:
 @dataclass(frozen=True)
 class SafeCreateResult:
     created_paths: list[Path] = field(default_factory=list)
+    updated_paths: list[Path] = field(default_factory=list)
     skipped_actions: list[ConceptEntityPlanAction] = field(default_factory=list)
 
 
@@ -116,6 +117,8 @@ class ConceptEntityPlanner:
             for candidate in candidates
             if isinstance(candidate, dict)
         ]
+        # Plan-only recommendation: never applied by apply_safe_creates.
+        actions = actions + self._propose_confidence_promotions(actions)
         return ConceptEntityPlan(
             source_slug=source_slug,
             source_path=source,
@@ -125,30 +128,129 @@ class ConceptEntityPlanner:
         )
 
     def apply_safe_creates(self, plan: ConceptEntityPlan) -> SafeCreateResult:
+        """Apply the deterministic, no-confirmation-required subset of a plan.
+
+        create_concept/create_entity: safe-create a new low-confidence stub
+        (unchanged P2.1 behavior). update_concept/update_entity: apply the
+        P-D3.0 deterministic increment (see `_apply_update`). Everything else
+        (needs_user_merge, propose_confidence_promotion, skip, ...) is left
+        for a human and always lands in `skipped_actions`.
+        """
         self._ensure_structure()
         created: list[Path] = []
+        updated: list[Path] = []
         skipped: list[ConceptEntityPlanAction] = []
         for action in plan.actions:
-            if action.action not in {"create_concept", "create_entity"} or action.requires_confirmation:
+            if action.action in {"create_concept", "create_entity"}:
+                if action.requires_confirmation or not action.evidence:
+                    skipped.append(action)
+                    continue
+                target = self._target_path(action)
+                if target.exists():
+                    skipped.append(action)
+                    continue
+                target.write_text(_candidate_page(action), encoding="utf-8")
+                created.append(target)
+                self._update_index(
+                    kind=action.kind,
+                    target_slug=action.target_slug,
+                    title=action.candidate_name,
+                    description=action.description,
+                )
+            elif action.action in {"update_concept", "update_entity"}:
+                target = self._apply_update(action)
+                if target is None:
+                    skipped.append(action)
+                else:
+                    updated.append(target)
+            else:
                 skipped.append(action)
-                continue
-            if not action.evidence:
-                skipped.append(action)
-                continue
-            target = self._target_path(action)
-            if target.exists():
-                skipped.append(action)
-                continue
-            target.write_text(_candidate_page(action), encoding="utf-8")
-            created.append(target)
-            self._update_index(action)
         if created:
             self._append_log(
                 "safe_create",
                 "completed",
                 f"source={plan.source_slug} created={len(created)}",
             )
-        return SafeCreateResult(created_paths=created, skipped_actions=skipped)
+        if updated:
+            self._append_log(
+                "safe_update",
+                "completed",
+                f"source={plan.source_slug} updated={len(updated)}",
+            )
+        return SafeCreateResult(created_paths=created, updated_paths=updated, skipped_actions=skipped)
+
+    def _apply_update(self, action: ConceptEntityPlanAction) -> Path | None:
+        """Apply one update_concept/update_entity action as a deterministic,
+        idempotent increment:
+
+        - append `{source_slug, candidate_id, evidence}` to `supporting_sources`
+          unless that exact (source_slug, candidate_id) pair is already recorded;
+        - recompute `source_count` as the distinct `source_slug` count;
+        - refresh `updated` to today (UTC date);
+        - append one line to the body's `## Source Evidence` section unless
+          `candidate_id` already appears in the body.
+
+        Never touches `confidence` or the `## Definition` body. Returns the
+        target path if anything changed, otherwise None (fully idempotent
+        no-op: nothing is written). Also returns None if the target page
+        does not exist (same "skip, keep the plan-time reason" convention
+        as the create path).
+        """
+        if not action.target_slug:
+            return None
+        target = self._target_path(action)
+        if not target.exists():
+            return None
+        frontmatter, body = _read_markdown(target)
+        supporting = frontmatter.get("supporting_sources")
+        if not isinstance(supporting, list):
+            supporting = []
+        already_recorded = _has_recorded_supporting_source(supporting, action.source_slug, action.candidate_id)
+        already_in_body = action.candidate_id in body
+        if already_recorded and already_in_body:
+            return None
+        if not already_recorded:
+            supporting = [
+                *supporting,
+                {
+                    "source_slug": action.source_slug,
+                    "candidate_id": action.candidate_id,
+                    "evidence": list(action.evidence),
+                },
+            ]
+        distinct_sources = {
+            str(entry.get("source_slug"))
+            for entry in supporting
+            if isinstance(entry, dict) and entry.get("source_slug")
+        }
+        frontmatter["supporting_sources"] = supporting
+        frontmatter["source_count"] = len(distinct_sources)
+        frontmatter["updated"] = datetime.now(timezone.utc).date().isoformat()
+        new_body = body
+        if not already_in_body:
+            new_body = _append_line_to_section(body, "## Source Evidence", _source_evidence_line(action))
+        target.write_text(_serialize_page(frontmatter, new_body), encoding="utf-8")
+        self._update_index(
+            kind=action.kind,
+            target_slug=action.target_slug,
+            title=str(frontmatter.get("title") or action.target_slug),
+            description=action.description,
+        )
+        return target
+
+    def preview_update(self, action: ConceptEntityPlanAction) -> tuple[Path, bool]:
+        """Read-only counterpart of `_apply_update` for --dry-run callers
+        (see scripts/wiki_repair.py). Never writes. Returns
+        (target_path, would_change)."""
+        target = self._resolve_page_path(action.kind, action.target_slug or "")
+        if not action.target_slug or not target.exists():
+            return target, False
+        frontmatter, body = _read_markdown(target)
+        already_recorded = _has_recorded_supporting_source(
+            frontmatter.get("supporting_sources"), action.source_slug, action.candidate_id
+        )
+        already_in_body = action.candidate_id in body
+        return target, not (already_recorded and already_in_body)
 
     def save_plan(self, plan: ConceptEntityPlan) -> Path:
         outputs = self.root / "outputs"
@@ -252,6 +354,57 @@ class ConceptEntityPlanner:
             requires_confirmation=False,
         )
 
+    def _propose_confidence_promotions(self, actions: list[ConceptEntityPlanAction]) -> list[ConceptEntityPlanAction]:
+        """Plan-only recommendation (never applied by apply_safe_creates):
+        once an update_concept/update_entity action would bring a low-
+        confidence page's distinct supporting sources to two or more,
+        append one propose_confidence_promotion action per target page so a
+        human can review and promote low -> medium.
+        """
+        proposals: list[ConceptEntityPlanAction] = []
+        proposed_slugs: set[str] = set()
+        for action in actions:
+            if action.action not in {"update_concept", "update_entity"} or not action.target_slug:
+                continue
+            if action.target_slug in proposed_slugs:
+                continue
+            target = self._resolve_page_path(action.kind, action.target_slug)
+            if not target.exists():
+                continue
+            frontmatter, _ = _read_markdown(target)
+            if str(frontmatter.get("confidence")) != "low":
+                continue
+            existing_sources = {
+                str(entry.get("source_slug"))
+                for entry in frontmatter.get("supporting_sources") or []
+                if isinstance(entry, dict) and entry.get("source_slug")
+            }
+            resulting_count = len(existing_sources | {action.source_slug})
+            if resulting_count < 2:
+                continue
+            proposed_slugs.add(action.target_slug)
+            proposals.append(
+                ConceptEntityPlanAction(
+                    candidate_id=f"{action.candidate_id}:promote",
+                    action="propose_confidence_promotion",
+                    target_slug=action.target_slug,
+                    reason=(
+                        f"low-confidence page would have {resulting_count} distinct supporting sources "
+                        "after this update; propose promoting confidence to medium"
+                    ),
+                    evidence=[],
+                    requires_confirmation=True,
+                    kind=action.kind,
+                    candidate_name=action.candidate_name,
+                    description=None,
+                    source_slug=action.source_slug,
+                    source_path=action.source_path,
+                    source_title=action.source_title,
+                    group=None,
+                )
+            )
+        return proposals
+
     def _resolve_source(self, source_path: Path | str) -> Path:
         source = Path(source_path)
         if not source.is_absolute():
@@ -287,6 +440,13 @@ class ConceptEntityPlanner:
         directory.mkdir(parents=True, exist_ok=True)
         return directory / f"{action.target_slug}.md"
 
+    def _resolve_page_path(self, kind: str, slug: str) -> Path:
+        """Read-only path lookup for an existing concept/entity page. Unlike
+        `_target_path`, this never creates the parent directory, so it is
+        safe to call from plan-only and preview (dry-run) code paths."""
+        directory = self.wiki / ("concepts" if kind == "concept" else "entities")
+        return directory / f"{slug}.md"
+
     def _ensure_structure(self) -> None:
         for path in [self.wiki / "concepts", self.wiki / "entities", self.root / "outputs"]:
             path.mkdir(parents=True, exist_ok=True)
@@ -303,17 +463,29 @@ class ConceptEntityPlanner:
         if not log.exists():
             log.write_text("---\ntype: system-log\ngraph-excluded: true\n---\n# Log\n", encoding="utf-8")
 
-    def _update_index(self, action: ConceptEntityPlanAction) -> None:
+    def _update_index(self, *, kind: str, target_slug: str, title: str, description: str | None) -> None:
+        """Upsert one `## Key Concepts` / `## Key Entities` summary line.
+
+        Format: `- [[slug|Title]] — <one-line summary> · <YYYY-MM-DD>`.
+        Matched by the `- [[slug|` prefix: an existing line has its summary
+        kept as-is (backfilled from `description` only if it had none yet)
+        and only the date refreshed; otherwise a new line is appended to the
+        section. Both create and update flows call this.
+        """
         index = self.wiki / "index.md"
         text = index.read_text(encoding="utf-8")
-        heading = "## Key Concepts" if action.kind == "concept" else "## Key Entities"
-        entry = f"- [[{action.target_slug}|{action.candidate_name}]]"
-        if entry in text:
+        today = datetime.now(timezone.utc).date().isoformat()
+        line_pattern = re.compile(rf"^- \[\[{re.escape(target_slug)}\|[^\]]*\]\].*$", re.MULTILINE)
+        match = line_pattern.search(text)
+        if match:
+            kept_summary = _existing_index_summary(match.group(0)) or _index_summary(description)
+            new_line = f"- [[{target_slug}|{title}]] — {kept_summary} · {today}"
+            text = text[: match.start()] + new_line + text[match.end() :]
+            index.write_text(text, encoding="utf-8")
             return
-        if heading not in text:
-            text = text.rstrip() + f"\n\n{heading}\n\n{entry}\n"
-        else:
-            text = text.replace(f"{heading}\n", f"{heading}\n\n{entry}\n", 1)
+        heading = "## Key Concepts" if kind == "concept" else "## Key Entities"
+        new_line = f"- [[{target_slug}|{title}]] — {_index_summary(description)} · {today}"
+        text = _append_line_to_section(text, heading, new_line)
         index.write_text(text, encoding="utf-8")
 
     def _append_log(self, op: str, status: str, message: str) -> None:
@@ -388,6 +560,67 @@ This page was created by the P2.1 safe-create workflow as a low-confidence draft
         + "\n---\n"
         + body
     )
+
+
+def _serialize_page(frontmatter: dict, body: str) -> str:
+    return "---\n" + yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip() + "\n---\n" + body
+
+
+def _source_evidence_line(action: ConceptEntityPlanAction) -> str:
+    title = action.source_title or action.source_slug
+    evidence = ", ".join(action.evidence)
+    return f"- Source: [[{action.source_slug}|{title}]] — candidate `{action.candidate_id}`, evidence: {evidence}"
+
+
+def _has_recorded_supporting_source(supporting_sources: object, source_slug: str, candidate_id: str) -> bool:
+    if not isinstance(supporting_sources, list):
+        return False
+    return any(
+        isinstance(entry, dict)
+        and str(entry.get("source_slug")) == source_slug
+        and str(entry.get("candidate_id")) == candidate_id
+        for entry in supporting_sources
+    )
+
+
+def _append_line_to_section(text: str, heading: str, line: str) -> str:
+    """Append `line` to the end of the section under `heading` (e.g.
+    '## Source Evidence' or '## Key Concepts'), creating the section at the
+    end of the document if it does not exist yet. Always appends
+    unconditionally; callers are responsible for idempotency checks."""
+    idx = text.find(heading)
+    if idx == -1:
+        return text.rstrip("\n") + f"\n\n{heading}\n\n{line}\n"
+    content_start = idx + len(heading)
+    next_idx = text.find("\n## ", content_start)
+    section_end = len(text) if next_idx == -1 else next_idx
+    prefix = text[:section_end].rstrip("\n")
+    rest = text[section_end:]
+    has_content = text[content_start:section_end].strip() != ""
+    separator = "\n" if has_content else "\n\n"
+    return f"{prefix}{separator}{line}\n{rest}"
+
+
+_SENTENCE_END_RE = re.compile("[。！？.!?]")
+_INDEX_SUMMARY_SUFFIX_RE = re.compile(r"\]\]\s+—\s+(?P<summary>.*?)\s+·\s+\d{4}-\d{2}-\d{2}\s*$")
+
+
+def _index_summary(description: str | None, limit: int = 60) -> str:
+    """One-line index summary: first sentence of `description`, capped at
+    `limit` characters. Falls back to '待审阅' when there is no description."""
+    if not description:
+        return "待审阅"
+    normalized = re.sub(r"\s+", " ", str(description)).strip()
+    if not normalized:
+        return "待审阅"
+    match = _SENTENCE_END_RE.search(normalized)
+    first_sentence = normalized[: match.end()] if match else normalized
+    return first_sentence[:limit]
+
+
+def _existing_index_summary(line: str) -> str | None:
+    match = _INDEX_SUMMARY_SUFFIX_RE.search(line)
+    return match.group("summary") if match else None
 
 
 def _read_markdown(path: Path) -> tuple[dict, str]:

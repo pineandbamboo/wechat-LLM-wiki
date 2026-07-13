@@ -1,8 +1,10 @@
 """Read-mostly wiki browsing API plus the two safe candidate operations.
 
 Write operations are limited to what AGENTS.md allows without human
-confirmation: dry-run planning and low-confidence safe creates. Merge,
-rename, dedup and confidence promotion stay plan-only by design.
+confirmation: dry-run planning, and safe apply (low-confidence creates plus
+deterministic updates to existing low-confidence pages: supporting_sources,
+source_count, updated, Source Evidence). Merge, rename, dedup and confidence
+promotion stay plan-only by design.
 """
 
 import re
@@ -354,5 +356,6 @@ def apply_safe_creates(payload: CandidateRequest) -> dict:
         "status": "applied",
         "plan": plan.to_dict(),
         "created": [path.as_posix() for path in result.created_paths],
+        "updated": [path.as_posix() for path in result.updated_paths],
         "skipped": [action.to_dict() for action in result.skipped_actions],
     }

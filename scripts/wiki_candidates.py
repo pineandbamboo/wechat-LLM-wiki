@@ -53,6 +53,7 @@ def _apply_safe_creates(args: argparse.Namespace) -> None:
                 "status": "applied",
                 "plan_output": output.as_posix(),
                 "created_paths": [path.as_posix() for path in result.created_paths],
+                "updated_paths": [path.as_posix() for path in result.updated_paths],
                 "skipped_actions": [action.to_dict() for action in result.skipped_actions],
             },
             ensure_ascii=False,
@@ -72,7 +73,11 @@ def main() -> None:
 
     apply_parser = subparsers.add_parser(
         "apply-safe-creates",
-        help="Apply only safe low-confidence create actions; merge/update actions remain plan-only.",
+        help=(
+            "Apply safe low-confidence create actions and deterministic updates to existing "
+            "pages (supporting_sources/source_count/updated/Source Evidence); merge and "
+            "confidence promotion remain plan-only."
+        ),
     )
     apply_parser.add_argument("source", type=Path, help="Source page path, filename, or slug under wiki/sources.")
     apply_parser.set_defaults(func=_apply_safe_creates)

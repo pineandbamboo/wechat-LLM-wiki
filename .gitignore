@@ -5,4 +5,21 @@ __pycache__/
 backend/data/
 knowledge-base/raw/**
 knowledge-base/archive/**
+
+# Construction phase: keep runtime knowledge artifacts local. The repository
+# tracks code, schemas, tests, docs, and reusable Wiki templates instead.
+knowledge-base/outputs/**
+knowledge-base/wiki/.sync/**
+knowledge-base/wiki/sources/**
+knowledge-base/wiki/concepts/**
+knowledge-base/wiki/entities/**
+knowledge-base/wiki/synthesis/**
+knowledge-base/wiki/index.md
+knowledge-base/wiki/log.md
+knowledge-base/wiki/overview.md
+knowledge-base/wiki/QUESTIONS.md
+
+# Reusable Wiki templates remain versioned.
+!knowledge-base/wiki/templates/
+!knowledge-base/wiki/templates/**
 .DS_Store

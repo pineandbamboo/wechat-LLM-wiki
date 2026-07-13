@@ -77,6 +77,15 @@ Wiki 层包括：
 
 禁止把重要答案只留在对话中。
 
+### 建设阶段的 Git 边界
+
+当前仓库仍处于工程建设阶段。Raw、Wiki 和 Outputs 产物必须继续在本地磁盘持久化，但默认不纳入 Git；Git 当前只跟踪代码、测试、架构/开发文档、schema 和 `wiki/templates/` 等可复用资产。
+
+- 真实运行产生的 `wiki/sources/`、`wiki/concepts/`、`wiki/entities/`、`wiki/synthesis/`、系统页、同步状态和 `outputs/` 均由 `.gitignore` 排除。
+- 开发研究、对抗审查和工程决策报告应写入 `docs/reports/`，不要混入运行时 Outputs。
+- 自动化测试必须使用 `tmp_path` 或 `tests/fixtures/` 构造隔离知识库，不得依赖仓库根目录下的真实 `knowledge-base/` 内容。
+- 进入内容运营阶段后，再显式评审是否把知识库拆为独立私有仓库或调整版本管理策略。
+
 ## 2. 关键原则
 
 ### Raw 不可变

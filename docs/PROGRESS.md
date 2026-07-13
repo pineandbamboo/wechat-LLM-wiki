@@ -1,6 +1,8 @@
 # Project Progress
 
-Last updated: 2026-07-06
+Last updated: 2026-07-13
+
+2026-07-13 明确建设阶段 Git 边界：真实 `knowledge-base/` 运行产物继续在本地持久化，但不纳入代码仓库版本管理；Git 只跟踪代码、测试、架构/开发文档、schema 与 `wiki/templates/`。现有运行产物从 Git 索引移除但保留本地，开发研究和对抗审查报告迁移到 `docs/reports/`。测试审计确认所有知识库测试均使用 `tmp_path` 或 `tests/fixtures/`，无需迁移测试样例或修改运行时代码。
 
 2026-07-06 深挖 digest v2（响应小岛经济学实测反馈：耗时长、结果杂乱、缺层级、琐碎实体多、多处调用失败）：结构侧——`digest_outline` 层级写入 frontmatter，`/wiki/graph` 据此生成章节中间节点形成「书→章→概念」树形层级，被大纲覆盖的概念不再与书直连；safe-create 共现互链按需求移除；prompt 从全面覆盖改为聚焦提取（每块 ≤6 概念 ≤4 实体，跳过情节性人物/地名/一次性例子）；聚合层丢弃 3 块以上文档中仅出现一次的实体（`DIGEST_ENTITY_MIN_CHUNKS`）。工程侧——provider 失败/坏 JSON/空内容自动重试一次且告警带异常类型（修复空信息 "request failed: "）；`digest_timeout_seconds` 默认 60→120；chunk 并发执行（`DIGEST_CONCURRENCY`=3，约 3 倍提速）；validator 放行中文 tag（修复 9 条 invalid tag 噪声）并修复其重建输出时丢弃 outline 字段导致综合大纲总是退化为回退拼装的 bug。图谱 UI 新增章节方形节点与过滤。全量 144 测试通过。
 
@@ -26,13 +28,13 @@ P2-Digest 同时补齐了 Markdown/text 摄入：本地 `.md` / `.txt` 进入 no
 
 2026-07-03 泛化 digest model provider：新增 `OpenAICompatibleDigestProvider`，`DeepSeekDigestProvider` 保持为兼容 wrapper。`DIGEST_PROVIDER=openai-compatible` 可配合 `MODEL_PROVIDER`、`MODEL_API_KEY(_FILE)`、`MODEL_BASE_URL`、`MODEL_NAME` 接入任意 OpenAI-compatible 模型 API；provider-specific key 如 `OPENROUTER_API_KEY` 也可被解析。新增默认跳过的合成 live test `RUN_MODEL_LIVE_TEST=1 pytest tests/integration/test_model_live_digest.py`，避免默认测试上传私有 workspace 内容。
 
-2026-07-03 基于 OpenKB / PageIndex 文章完成 P2.1 第一性原理审查，并形成文档决策：借鉴 OpenKB 的 Wiki-first 编译闭环和 PageIndex 的长文档结构化思想，但不照搬框架、不默认云服务、不接受 "No Vector DB" 教条、不允许 LLM 静默批量改写 concept/entity。P2.1 的真实下一步定义为 candidate lifecycle：结构化保存 digest candidates、实现 `ConceptEntityPlanner` dry-run、只允许 opt-in low-confidence safe creates、merge/rename/dedup/confidence promotion 必须 plan-only 等用户确认，并补 wiki-first query helper。决策记录见 `docs/P2_FIRST_PRINCIPLES_REVIEW.md`，文章评估见 `knowledge-base/outputs/openkb-pageindex-p2-1-evaluation-2026-07-03.md`。
+2026-07-03 基于 OpenKB / PageIndex 文章完成 P2.1 第一性原理审查，并形成文档决策：借鉴 OpenKB 的 Wiki-first 编译闭环和 PageIndex 的长文档结构化思想，但不照搬框架、不默认云服务、不接受 "No Vector DB" 教条、不允许 LLM 静默批量改写 concept/entity。P2.1 的真实下一步定义为 candidate lifecycle：结构化保存 digest candidates、实现 `ConceptEntityPlanner` dry-run、只允许 opt-in low-confidence safe creates、merge/rename/dedup/confidence promotion 必须 plan-only 等用户确认，并补 wiki-first query helper。决策记录见 `docs/P2_FIRST_PRINCIPLES_REVIEW.md`，文章评估见 `docs/reports/openkb-pageindex-p2-1-evaluation-2026-07-03.md`。
 
 2026-07-03 完成 P2.1a Structured Digest Candidates：digest 成功后会在 source frontmatter 写入 `digest_candidates` 机器可读列表，包含 candidate id、kind、name、description、evidence anchors、low confidence、exact matched slug、provisional action、review status、generated_by/model/content_sha256 provenance，以及 personal-writing 的 `external_fact_support: false`。无 provider/skipped 时保持 source page 有效并写入空候选列表；RawPackage 不变，Markdown 候选列表仍保留为人工阅读视图。
 
 2026-07-03 完成 P2.1b-e candidate lifecycle：新增 `ConceptEntityPlanner` dry-run，能从结构化候选和现有 concept/entity metadata 生成 `create/update/skip/needs_user_merge` 计划；新增 `scripts/wiki_candidates.py plan|apply-safe-creates`，safe-create 只创建 low-confidence candidate 草稿页，写 source provenance/evidence anchors，更新 index/log，并在命令层执行前后 lint gate；near duplicate/merge/rename/dedup/confidence promotion 均保持 plan-only；新增 `WikiQueryHelper` 与 `scripts/wiki_query.py`，按 index -> related pages -> source evidence 生成带 Confidence Notes 的 outputs 报告并写 log。
 
-2026-07-03 完成 P2.1b-e 对抗性审查：临时 KB smoke 覆盖 Raw hash 前后不变、safe-create 不应用 merge/update、near duplicate 输出 `needs_user_merge`、alias update 不创建新页、generic candidate 跳过、query 输出包含 source evidence 与 Confidence Notes。审查报告见 `knowledge-base/outputs/p2-1b-e-adversarial-review-2026-07-03.md`。
+2026-07-03 完成 P2.1b-e 对抗性审查：临时 KB smoke 覆盖 Raw hash 前后不变、safe-create 不应用 merge/update、near duplicate 输出 `needs_user_merge`、alias update 不创建新页、generic candidate 跳过、query 输出包含 source evidence 与 Confidence Notes。审查报告见 `docs/reports/p2-1b-e-adversarial-review-2026-07-03.md`。
 
 2026-07-03 完成 P2.2 QUESTIONS keyword matching：新增 `QuestionMatcher`，读取 `wiki/QUESTIONS.md` 的 Open Questions，对 source page 做 deterministic keyword overlap，写入 `questions_checked_at` 与 `question_matches` frontmatter，并通过 `scripts/wiki_questions.py check|check-all` 支持手动检查。Ingest pipeline 在 digest 后、sync 前自动执行 question check 并写 log。当前版本只做候选匹配，不自动回答或移动 resolved questions；后续 LLM 判定可在 P-AI.3 增强。
 

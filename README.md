@@ -26,6 +26,12 @@
 6. 外部来源、个人笔记、AI 输出三者必须分层，避免“用自己的观点给自己背书”。
 7. WeKnora 等下游是可选发布目标，不是唯一知识资产。本地 Markdown Wiki 是长期资产。
 
+## 建设阶段的版本管理策略
+
+当前仓库以工程建设为主。`knowledge-base/` 仍是默认本地运行目录，Raw、Wiki 和 Outputs 会照常写盘，但运行产物不纳入 Git。仓库只版本化代码、测试、架构/开发文档、schema 与 `knowledge-base/wiki/templates/`；开发研究和对抗审查报告放在 `docs/reports/`。
+
+自动化测试使用临时知识库，不读取真实 `knowledge-base/`。新环境可执行 `python scripts/init_knowledge_base.py --root ./knowledge-base` 重建本地骨架。进入内容运营阶段后，再评审独立私有知识库仓库或其它版本管理方式。
+
 ## MVP 范围
 
 第一阶段只要求跑通：
@@ -261,11 +267,11 @@ backend/app/adapters/            平台解析器
 backend/app/wiki/                LLM Wiki 编译器、schema、lint
 backend/app/sync/                可选 Sync / Publish sinks
 backend/app/ingest/              ingest 状态机、任务调度、RawPackage 生成
-knowledge-base/                  本地 LLM Wiki 示例目录
+knowledge-base/                  本地 LLM Wiki 运行目录（产物默认不纳入 Git）
 prompts/                         给 Codex / LLM 的开发提示词
 scripts/                         初始化、lint、reflect、批处理脚本
 infra/                           docker-compose 等部署文件
-docs/                            详细设计文档
+docs/                            详细设计文档与工程报告
 ```
 
 ## 重要文档阅读顺序

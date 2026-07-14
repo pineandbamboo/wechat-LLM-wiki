@@ -532,6 +532,12 @@ def main() -> None:
     parser.add_argument("--relink", action="store_true", help="Replay the Stage B semantic link over existing sources.")
     args = parser.parse_args()
 
+    # align the app settings to the chosen root so the skill file's Domains
+    # section (P-D3.2) governs CLI runs exactly like server runs
+    from app.core.config import settings  # noqa: PLC0415
+
+    settings.knowledge_base_root = args.root.resolve()
+
     if args.assign_domains and args.relink:
         raise SystemExit("choose one of --assign-domains / --relink")
     if args.assign_domains:

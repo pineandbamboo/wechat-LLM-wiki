@@ -64,4 +64,10 @@ def test_wiki_lint_still_flags_broken_wikilinks_outside_extracted_content(tmp_pa
 
     _, issues = collect_issues(root)
 
-    assert issues == [("broken-wikilink", root / "wiki" / "concepts" / "concept.md", "missing target [[missing-concept]]")]
+    # P-D3.5 adds page-schema/orphan checks that also fire on this minimal
+    # fixture; this test only pins the broken-wikilink behavior.
+    assert (
+        "broken-wikilink",
+        root / "wiki" / "concepts" / "concept.md",
+        "missing target [[missing-concept]]",
+    ) in issues

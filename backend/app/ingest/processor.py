@@ -17,6 +17,7 @@ from app.sync.base import WikiDocument
 from app.sync.dispatcher import SyncDispatcher
 from app.sync.registry import build_sync_dispatcher
 from app.wiki.compiler import WikiCompiler
+from app.wiki.lint import maybe_autolint
 from app.wiki.questions import QuestionMatcher
 
 logger = logging.getLogger(__name__)
@@ -168,6 +169,9 @@ class IngestProcessor:
                 item.status,
                 f"source={source_path.as_posix()} sync={outcome.overall} targets={targets} weknora={legacy_weknora_status}",
             )
+            # P-D3.5: drift is the dominant failure mode — lint on a timer,
+            # not on memory. Never raises; a lint failure cannot sink ingest.
+            maybe_autolint(self.compiler.root)
             return item
         except Exception as exc:
             is_adapter_error = isinstance(exc, AdapterError)

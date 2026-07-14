@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     # probe validated; a book's ~100 merged candidates in one call overflow
     # max_tokens and the JSON truncates. Batches fail independently.
     digest_link_batch_size: int = 20
+    # P-D3.3: merge-draft calls per source per generate request — a cost
+    # ceiling, not a quality knob (§4.3).
+    digest_max_merge_drafts: int = 5
+    # P-D3.5: run the full lint automatically every N successful ingests
+    # (drift is the dominant production failure mode). 0 disables.
+    lint_every_n_ingests: int = 5
+    lint_stale_days: int = 90
     # Below this page count the whole (domain-scoped) namespace is injected;
     # above it the deterministic token/alias-overlap shortlist kicks in.
     digest_link_namespace_cap: int = 200

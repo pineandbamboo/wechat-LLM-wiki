@@ -115,6 +115,7 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
     <button data-view="wiki">Wiki</button>
     <button data-view="graph">图谱</button>
     <button data-view="candidates">候选审阅</button>
+    <button data-view="drafts">合并草稿</button>
   </nav>
 </header>
 <main>
@@ -243,6 +244,20 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
   <div class="panel" id="planPanel" style="margin-top:16px;display:none"></div>
 </section>
 
+<!-- ============ 合并草稿 ============ -->
+<section class="view" id="view-drafts">
+  <div class="notice">merge-draft 是 diff 审阅：模型只产出「融合后的 Definition + 矛盾标注」，批准才落盘；
+    矛盾会同时写入页面 Contradictions 段并转入 QUESTIONS.md，永不自动裁决。</div>
+  <div class="toolbar">
+    <select id="draftSource" style="min-width:320px;width:auto"></select>
+    <button class="ghost" id="genDraftBtn" onclick="generateDrafts()">对该 source 生成草稿</button>
+    <span class="spacer"></span>
+    <button class="ghost" onclick="loadMergeDrafts()">刷新队列</button>
+  </div>
+  <div id="draftList"></div>
+  <div class="empty" id="draftEmpty" style="display:none">审阅队列为空——选择一个 source 生成合并草稿。</div>
+</section>
+
 </main>
 <div id="toast"></div>
 
@@ -277,6 +292,7 @@ $("#tabs").addEventListener("click", (e) => {
   if (btn.dataset.view === "wiki") loadWiki();
   if (btn.dataset.view === "candidates") loadCandidateSources();
   if (btn.dataset.view === "graph") loadGraph();
+  if (btn.dataset.view === "drafts") { loadDraftSources(); loadMergeDrafts(); }
 });
 
 /* ---------- 摄入 ---------- */
@@ -626,6 +642,73 @@ async function runApply() {
   finally { $("#applyBtn").disabled = false; }
 }
 $("#candSource").addEventListener("change", loadCandidateSource);
+
+/* ---------- 合并草稿 (P-D3.3) ---------- */
+async function loadDraftSources() {
+  let data;
+  try { data = await api("/wiki/pages?kind=sources"); }
+  catch (err) { return toast("加载失败：" + err.message); }
+  const sel = $("#draftSource"); const prev = sel.value;
+  sel.innerHTML = '<option value="">— 选择 source 页面 —</option>';
+  for (const p of data.pages) {
+    const opt = document.createElement("option");
+    opt.value = p.slug;
+    opt.textContent = `${p.title}${p.candidate_count ? `（候选 ${p.candidate_count}）` : ""}`;
+    sel.appendChild(opt);
+  }
+  if (prev) sel.value = prev;
+}
+async function generateDrafts() {
+  const slug = $("#draftSource").value;
+  if (!slug) return toast("先选择一个 source");
+  const btn = $("#genDraftBtn"); btn.disabled = true;
+  toast("生成合并草稿中（每个匹配页一次小调用）…", 10000);
+  try {
+    const res = await api("/wiki/merge-drafts/generate", { method: "POST",
+      body: JSON.stringify({ source_slug: slug }) });
+    toast(`已生成 ${res.drafts.length} 份草稿，跳过 ${res.skipped.length}`);
+    await loadMergeDrafts();
+  } catch (err) { toast("生成失败：" + err.message, 6000); }
+  finally { btn.disabled = false; }
+}
+async function loadMergeDrafts() {
+  let data;
+  try { data = await api("/wiki/merge-drafts"); }
+  catch (err) { return toast("加载草稿失败：" + err.message); }
+  const box = $("#draftList"); box.innerHTML = "";
+  $("#draftEmpty").style.display = data.drafts.length ? "none" : "";
+  for (const d of data.drafts) {
+    const el = document.createElement("div");
+    el.className = "panel"; el.style.marginBottom = "12px";
+    el.innerHTML = `
+      <div class="toolbar" style="margin-bottom:8px">
+        <strong>[[${esc(d.target_slug)}]]</strong>
+        <span class="muted" style="font-size:12px">← ${esc(d.source_slug)} · ${esc(d.model || "")}</span>
+        <span class="spacer"></span>
+        <button class="ghost" onclick="resolveDraft('${esc(d.id)}', false)">拒绝</button>
+        <button class="primary" style="margin:0" onclick="resolveDraft('${esc(d.id)}', true)">批准落盘</button>
+      </div>
+      <div class="split">
+        <div><label>当前 Definition</label>
+          <blockquote style="border-left:3px solid var(--err);margin:4px 0;padding:4px 12px;white-space:pre-wrap">${esc(d.old_definition || "（空/占位）")}</blockquote></div>
+        <div><label>草稿 Definition</label>
+          <blockquote style="border-left:3px solid var(--ok);margin:4px 0;padding:4px 12px;white-space:pre-wrap">${esc(d.new_definition)}</blockquote></div>
+      </div>
+      ${(d.contradictions || []).length ? `<label>矛盾标注（批准后写入页面 + QUESTIONS.md）</label>
+        <ul>${d.contradictions.map(c => `<li style="color:var(--warn)">${esc(c)}</li>`).join("")}</ul>` : ""}
+      ${(d.see_also || []).length ? `<span class="muted" style="font-size:12px">see also: ${esc(d.see_also.join(", "))}</span>` : ""}`;
+    box.appendChild(el);
+  }
+}
+async function resolveDraft(id, approve) {
+  if (approve && !confirm("批准后将改写该页 Definition 并落盘矛盾标注。继续？")) return;
+  try {
+    const res = await api("/wiki/merge-drafts/resolve", { method: "POST",
+      body: JSON.stringify({ draft_id: id, approve }) });
+    toast(approve ? `已落盘${res.questions_added ? `，${res.questions_added} 条矛盾进入 QUESTIONS` : ""}` : "已拒绝");
+    await loadMergeDrafts();
+  } catch (err) { toast("操作失败：" + err.message, 6000); }
+}
 
 /* ---------- digest 重跑 ---------- */
 async function rerunDigest(slug, fromCandidates = false) {

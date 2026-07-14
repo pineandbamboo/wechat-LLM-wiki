@@ -155,6 +155,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=ROOT / "knowledge-base", help="Knowledge base root.")
     args = parser.parse_args()
+    from app.core.config import settings  # noqa: PLC0415
+
+    settings.knowledge_base_root = args.root.resolve()
     summary = run_benchmark(args.root.resolve())
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 

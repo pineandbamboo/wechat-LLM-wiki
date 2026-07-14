@@ -255,6 +255,15 @@ def test_safe_create_only_applies_new_low_confidence_pages(tmp_path):
     assert not (root / "wiki" / "concepts" / "data.md").exists()
     assert "Reviewable Concept" in (root / "wiki" / "index.md").read_text(encoding="utf-8")
 
+    # mirror what a real digest writes into the source page: backlinks in
+    # the Concepts/Entities Extracted sections (the P-D3.5 orphan check
+    # counts inbound wikilinks from non-system pages)
+    text = source.read_text(encoding="utf-8") + (
+        "\n## Concepts Extracted\n\n- [[reviewable-concept|Reviewable Concept]] (candidate)\n"
+        "\n## Entities Extracted\n\n- [[reviewable-entity|Reviewable Entity]] (candidate)\n"
+    )
+    source.write_text(text, encoding="utf-8")
+
     _, issues = collect_issues(root)
     assert issues == []
 

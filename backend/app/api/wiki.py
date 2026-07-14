@@ -8,6 +8,7 @@ promotion stay plan-only by design.
 """
 
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -15,7 +16,23 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.digest.merger import (
+    MergeDrafter,
+    build_merge_drafter,
+    collect_new_evidence,
+    append_contradictions,
+    append_open_questions,
+    contradiction_question,
+    extract_definition,
+    load_drafts,
+    make_draft_record,
+    merge_drafts_dir,
+    replace_definition,
+    save_draft,
+)
+from app.digest.registry import build_digest_provider
 from app.digest.service import DigestService
+from app.digest.skill import load_digest_skill
 from app.wiki.candidates import ConceptEntityPlanner
 from app.wiki.compiler import WikiCompiler
 from app.wiki.domains import configured_domains
@@ -49,6 +66,11 @@ class CandidateRequest(BaseModel):
     source_slug: str
 
 
+class MergeDraftResolveRequest(BaseModel):
+    draft_id: str
+    approve: bool
+
+
 class DigestRerunRequest(BaseModel):
     source_slug: str
     force: bool = True
@@ -57,6 +79,13 @@ class DigestRerunRequest(BaseModel):
 def _digest_service_for(request: Request) -> DigestService:
     factory = getattr(request.app.state, "digest_service_factory", None)
     return factory() if factory is not None else DigestService()
+
+
+def _merge_drafter_for(request: Request) -> MergeDrafter | None:
+    factory = getattr(request.app.state, "merge_drafter_factory", None)
+    if factory is not None:
+        return factory()
+    return build_merge_drafter(build_digest_provider())
 
 
 # Mirrors scripts/wiki_lint.py semantics.
@@ -355,6 +384,130 @@ async def rerun_missing_digests(request: Request) -> dict:
             except Exception as exc:  # keep batch going; report per page
                 results.append({"source_slug": slug, "status": "error", "warnings": [str(exc)]})
     return {"processed": len(results), "results": results}
+
+
+@router.post("/merge-drafts/generate")
+async def generate_merge_drafts(payload: CandidateRequest, request: Request) -> dict:
+    """P-D3.3 (§4.3): for each update-matched candidate of one source,
+    produce a fused-definition draft as a reviewable diff. Never writes
+    wiki pages — drafts land in the outputs/merge-drafts queue. Capped by
+    DIGEST_MAX_MERGE_DRAFTS per request (cost ceiling)."""
+    source_path = _safe_page_path("sources", payload.source_slug)
+    drafter = _merge_drafter_for(request)
+    if drafter is None or not drafter.configured():
+        raise HTTPException(status_code=503, detail="merge drafts need a configured LLM provider")
+    root = settings.knowledge_base_root
+    wiki_root = _wiki_root()
+    planner = ConceptEntityPlanner(root=root)
+    plan = planner.plan_source(source_path)
+    skill = load_digest_skill(wiki_root)
+    pending_ids = {draft["id"] for draft in load_drafts(root, status="pending")}
+    generated, skipped = [], []
+    for action in plan.actions:
+        if action.action not in {"update_concept", "update_entity"} or not action.target_slug:
+            continue
+        if len(generated) >= settings.digest_max_merge_drafts:
+            skipped.append({"target_slug": action.target_slug, "reason": "cap reached"})
+            continue
+        draft_id = f"{action.target_slug}--{plan.source_slug}"
+        if draft_id in pending_ids:
+            skipped.append({"target_slug": action.target_slug, "reason": "pending draft exists"})
+            continue
+        target = planner._resolve_page_path(action.kind, action.target_slug)
+        if not target.exists():
+            continue
+        _, target_body = _read_page(target)
+        evidence = collect_new_evidence(
+            wiki_root,
+            [{"source_slug": plan.source_slug, "evidence": action.evidence}],
+            only_source_slug=plan.source_slug,
+        )
+        if not evidence:
+            skipped.append({"target_slug": action.target_slug, "reason": "no resolvable evidence"})
+            continue
+        old_definition = extract_definition(target_body)
+        output = await drafter.draft(
+            title=action.candidate_name,
+            definition=old_definition,
+            new_evidence=evidence,
+            skill_text=skill.text if skill else None,
+        )
+        if output is None:
+            skipped.append({"target_slug": action.target_slug, "reason": "draft call failed after retries"})
+            continue
+        record = make_draft_record(
+            target_slug=action.target_slug,
+            kind=action.kind,
+            source_slug=plan.source_slug,
+            old_definition=old_definition,
+            output=output,
+            model=drafter.model,
+            evidence=evidence,
+        )
+        save_draft(root, record)
+        generated.append(record)
+    WikiCompiler(root=root).append_log(
+        "merge_draft",
+        payload.source_slug,
+        "generated",
+        f"drafts={len(generated)} skipped={len(skipped)} queue={merge_drafts_dir(root).as_posix()}",
+    )
+    return {"status": "generated", "drafts": generated, "skipped": skipped}
+
+
+@router.get("/merge-drafts")
+def list_merge_drafts(status: str = "pending") -> dict:
+    drafts = load_drafts(settings.knowledge_base_root, status=None if status == "all" else status)
+    return {"drafts": drafts}
+
+
+@router.post("/merge-drafts/resolve")
+def resolve_merge_draft(payload: MergeDraftResolveRequest) -> dict:
+    """Human write gate: approval rewrites the page's Definition, appends
+    Contradictions, and turns each contradiction into a QUESTIONS.md open
+    question (§4.6). Rejection only marks the draft."""
+    if not _SLUG_RE.match(payload.draft_id) or ".." in payload.draft_id:
+        raise HTTPException(status_code=400, detail="Invalid draft id")
+    root = settings.knowledge_base_root
+    draft_path = merge_drafts_dir(root) / f"{payload.draft_id}.json"
+    if not draft_path.exists():
+        raise HTTPException(status_code=404, detail="Draft not found")
+    import json as _json
+
+    draft = _json.loads(draft_path.read_text(encoding="utf-8"))
+    if draft.get("status") != "pending":
+        raise HTTPException(status_code=409, detail=f"Draft already {draft.get('status')}")
+    if not payload.approve:
+        draft["status"] = "rejected"
+        save_draft(root, draft)
+        WikiCompiler(root=root).append_log("merge_draft", draft["target_slug"], "rejected", f"draft={draft['id']}")
+        return {"status": "rejected", "draft": draft}
+    planner = ConceptEntityPlanner(root=root)
+    target = planner._resolve_page_path(draft["kind"], draft["target_slug"])
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Target page no longer exists")
+    frontmatter, body = _read_page(target)
+    body = replace_definition(body, draft["new_definition"])
+    body = append_contradictions(body, draft.get("contradictions") or [])
+    frontmatter["updated"] = datetime.now(timezone.utc).date().isoformat()
+    target.write_text(
+        "---\n" + yaml.safe_dump(frontmatter, allow_unicode=True, sort_keys=False).strip() + "\n---\n" + body,
+        encoding="utf-8",
+    )
+    title = str(frontmatter.get("title") or draft["target_slug"])
+    questions_added = append_open_questions(
+        _wiki_root(),
+        [contradiction_question(title, item) for item in draft.get("contradictions") or []],
+    )
+    draft["status"] = "applied"
+    save_draft(root, draft)
+    WikiCompiler(root=root).append_log(
+        "merge_draft",
+        draft["target_slug"],
+        "applied",
+        f"draft={draft['id']} contradictions={len(draft.get('contradictions') or [])} questions_added={questions_added}",
+    )
+    return {"status": "applied", "draft": draft, "questions_added": questions_added}
 
 
 @router.post("/candidates/plan")

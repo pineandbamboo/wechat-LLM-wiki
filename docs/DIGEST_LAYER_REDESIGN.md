@@ -178,7 +178,7 @@ source page 落盘
 
 ## 6. 风险与未验证假设
 
-1. **廉价模型对选择题的遵循率未实测。**缓解：validator 硬校验 + 确定性回退（最坏退化为现状）；P-D3.1 先跑 20 条 mention 的小样本实验再全量。
+1. **廉价模型对选择题的遵循率未实测。**——已实测（2026-07-14，deepseek-v4-pro，66 页词表 × 20 探针 × 3 轮，报告见 `docs/reports/linker-compliance-probe-2026-07-14.md`）：成功轮判断力 20/20 全对（跨语言 5/5、同义 4/4、论断 DISCARD 3/3、slug 圈内率 100%），但 3 轮中 2 轮 JSON 解析失败（空响应 / 格式破损）。结论：风险从"判断力未知"收敛为"输出格式不稳"，命中三档判据的**校验重试档**——link 调用标配 schema 校验 + 失败重试（复用 provider 现有 retry 模式），重试耗尽降级字符串匹配（行为=现状）。判断力无需强预筛。
 2. **shortlist 跨语言召回不足。**缓解：alias 表随 update 持续变厚（每次对齐成功即沉淀 alias）；拼音规则；必要时本地 embedding 预筛。
 3. **merge-draft 幻觉污染正文。**缓解：diff 人审是硬门；evidence 必须引用给定锚点；contradictions 宁多勿并。
 4. **Skill 文件被改坏导致全库行为漂移。**缓解：hash 版本追溯 + skill lint + git。

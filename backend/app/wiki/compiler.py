@@ -7,6 +7,7 @@ from app.models.item import Item
 from app.models.parsed import ParsedItem
 from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
+from app.wiki.domains import resolve_domain_tag
 from app.wiki.templates import source_page
 
 logger = logging.getLogger(__name__)
@@ -62,10 +63,17 @@ class WikiCompiler:
         tags = ["source", f"platform/{parsed.platform}"]
         if source_type == "personal-writing":
             tags.append("personal-writing")
+        # Domain routing (§4.7): a submission-time domain tag wins; untagged
+        # sources are classified by the digest link stage later (low
+        # confidence -> inbox).
+        domain = resolve_domain_tag(item.tags)
+        if domain:
+            tags.append(f"domain/{domain}")
         fm = {
             "type": "source",
             "title": parsed.title,
             "slug": slug,
+            "domain": domain,
             "platform": parsed.platform,
             "source_url": parsed.source_url,
             "canonical_source": parsed.canonical_source,

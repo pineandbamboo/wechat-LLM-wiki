@@ -19,11 +19,22 @@ from app.digest.models import (
     OutlineChapter,
     StructuredDigestCandidate,
 )
+from app.digest.linker import (
+    SemanticLinker,
+    apply_alignments,
+    build_semantic_linker,
+    cross_domain_hits,
+    link_meta_frontmatter,
+    load_namespace,
+    mentions_from_candidates,
+    shortlist,
+)
 from app.digest.providers import DigestProvider
 from app.digest.registry import build_digest_provider
 from app.digest.validator import DigestValidator
 from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
+from app.wiki.domains import INBOX_DOMAIN, configured_domains
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +53,14 @@ class DigestService:
         self,
         provider: DigestProvider | None = None,
         validator: DigestValidator | None = None,
+        linker: SemanticLinker | None = None,
     ) -> None:
         self.provider = provider or build_digest_provider()
         self.validator = validator or DigestValidator()
+        # Stage B semantic linker. Defaults to the digest provider's own
+        # credentials/model; injected fakes and the null provider yield no
+        # linker, so the pipeline keeps the deterministic matcher.
+        self.linker = linker if linker is not None else build_semantic_linker(self.provider)
 
     async def digest_source_page(self, source_path: Path, *, force: bool = False) -> DigestRunResult:
         text = source_path.read_text(encoding="utf-8")
@@ -83,6 +99,8 @@ class DigestService:
         status = provider_result.status
         model = provider_result.model or getattr(self.provider, "model", None)
         structured_candidates: list[StructuredDigestCandidate] = []
+        link_meta: dict | None = None
+        link_domain: str | None = None
 
         if output is not None:
             validation = self.validator.validate(
@@ -100,6 +118,10 @@ class DigestService:
                     model=model,
                     content_sha256=digest_input.content_sha256,
                 )
+                structured_candidates, link_meta, link_warnings, link_domain = await self._link_stage(
+                    source_path, frontmatter, digest_input, structured_candidates
+                )
+                warnings.extend(link_warnings)
                 body = _apply_digest_sections(
                     body, output, digest_input, structured_candidates=structured_candidates
                 )
@@ -117,6 +139,7 @@ class DigestService:
             digest_input=digest_input,
             structured_candidates=structured_candidates,
         )
+        _apply_link_frontmatter(frontmatter, link_meta=link_meta, link_domain=link_domain)
         source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
         return DigestRunResult(
             status=status,
@@ -234,6 +257,10 @@ class DigestService:
             model=model,
             content_sha256=content_sha,
         )
+        structured, link_meta, link_warnings, link_domain = await self._link_stage(
+            source_path, frontmatter, digest_input, structured
+        )
+        warnings.extend(link_warnings)
 
         synthesis, synth_warnings = await self._synthesize(digest_input, chunk_results, structured)
         warnings.extend(synth_warnings)
@@ -265,6 +292,7 @@ class DigestService:
         # API renders chapter nodes from this, giving the requested
         # multi-level structure instead of a flat star.
         frontmatter["digest_outline"] = _outline_frontmatter(outline, structured)
+        _apply_link_frontmatter(frontmatter, link_meta=link_meta, link_domain=link_domain)
         source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
         return DigestRunResult(
             status="success",
@@ -273,6 +301,80 @@ class DigestService:
             model=frontmatter.get("digest_model"),
             warnings=warnings,
         )
+
+    async def _link_stage(
+        self,
+        source_path: Path,
+        frontmatter: dict,
+        digest_input: DigestInput,
+        structured: list[StructuredDigestCandidate],
+    ) -> tuple[list[StructuredDigestCandidate], dict | None, list[str], str | None]:
+        """Stage B (§4.2/§4.7): one semantic link call over the domain-scoped
+        namespace, refining matched_slug/proposed_action on the structured
+        candidates. Also classifies untagged sources into a domain (closed
+        set; low confidence -> inbox). On any failure the deterministic
+        string matching already baked into the candidates stands, i.e. the
+        pre-v3 behavior.
+
+        Returns (candidates, digest_link frontmatter dict | None,
+        warnings, newly determined domain | None)."""
+        no_link = (structured, None, [], None)
+        if self.linker is None or not self.linker.configured():
+            return no_link
+        if not structured or digest_input.is_personal_writing:
+            return no_link
+        wiki_root = _wiki_root_for_source(source_path)
+        if wiki_root is None:
+            return no_link
+        namespace = load_namespace(wiki_root)
+        domain = frontmatter.get("domain")
+        domain = domain if isinstance(domain, str) and domain else None
+        mentions = mentions_from_candidates(structured)
+        mention_names = [mention.name for mention in mentions]
+        # inbox = "not yet routed": match against the whole library so an
+        # unrouted source cannot re-create duplicates of pages it can't see
+        if domain and domain != INBOX_DOMAIN:
+            in_domain = [page for page in namespace if page.domain in (None, domain)]
+            cross = cross_domain_hits(
+                mention_names, [page for page in namespace if page.domain not in (None, domain)]
+            )
+        else:
+            in_domain, cross = namespace, []
+        # domain layer active = anything configured beyond the inbox fallback
+        classify = domain is None and len(configured_domains()) > 1
+        try:
+            result = await self.linker.link(
+                mentions,
+                shortlist(mention_names, in_domain),
+                cross_domain=cross,
+                classify_domain=classify,
+            )
+        except Exception as exc:  # a linker bug must never sink the digest
+            logger.exception("link stage crashed for %s", source_path)
+            return (
+                structured,
+                link_meta_frontmatter(self.linker.model, {}, status="error"),
+                [f"link: stage crashed, kept string matching: {type(exc).__name__}"],
+                None,
+            )
+        if result is None:
+            return (
+                structured,
+                link_meta_frontmatter(self.linker.model, {}, status="fallback"),
+                [
+                    f"link: call failed after {self.linker.attempts} attempts; "
+                    "kept deterministic string matching"
+                ],
+                None,
+            )
+        refined, alignment_meta = apply_alignments(structured, result)
+        warnings = [w if w.startswith("link:") else f"link: {w}" for w in result.warnings]
+        new_domain: str | None = None
+        if classify:
+            new_domain = result.source_domain or INBOX_DOMAIN
+            if result.source_domain is None:
+                warnings.append("link: model returned no source domain; routed to inbox")
+        return refined, link_meta_frontmatter(self.linker.model, alignment_meta), warnings, new_domain
 
     async def _synthesize(
         self,
@@ -400,6 +502,16 @@ def _apply_digest_frontmatter(
     return data
 
 
+def _apply_link_frontmatter(frontmatter: dict, *, link_meta: dict | None, link_domain: str | None) -> None:
+    """Persist Stage B outcomes: the digest_link alignment map (audit trail
+    the planner revalidates at plan time) and, for previously untagged
+    sources, the closed-set domain classification."""
+    if link_meta is not None:
+        frontmatter["digest_link"] = link_meta
+    if link_domain and not frontmatter.get("domain"):
+        frontmatter["domain"] = link_domain
+
+
 def _structured_candidates(
     output: DigestOutput,
     *,
@@ -481,7 +593,12 @@ def _matched_existing_slug(name: str, *, kind: str, source_path: Path) -> str | 
         return None
     directory = wiki_root / ("concepts" if kind == "concept" else "entities")
     slug = make_slug(name)
-    if slug and (directory / f"{slug}.md").exists():
+    if not slug:
+        return None
+    if (directory / f"{slug}.md").exists():
+        return slug
+    # domain subdirectories (§4.7); slugs stay unique across the library
+    if directory.exists() and any(directory.rglob(f"{slug}.md")):
         return slug
     return None
 

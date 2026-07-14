@@ -10,6 +10,7 @@ import yaml
 
 from app.core.config import settings
 from app.utils.slug import make_slug
+from app.wiki.domains import INBOX_DOMAIN
 
 
 GENERIC_TERMS = {
@@ -41,6 +42,9 @@ class WikiPageRef:
     title: str
     aliases: list[str]
     path: Path
+    # None for legacy flat pages; otherwise the <domain>/ subdirectory or
+    # frontmatter `domain:` value (§4.7 domain layer).
+    domain: str | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,9 @@ class ConceptEntityPlanAction:
     source_path: str
     source_title: str = ""
     group: int | None = None
+    # Domain the action operates in (source page's domain for creates).
+    # None keeps the legacy flat layout.
+    domain: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -74,6 +81,7 @@ class ConceptEntityPlanAction:
             "source_path": self.source_path,
             "source_title": self.source_title,
             "group": self.group,
+            "domain": self.domain,
         }
 
 
@@ -111,9 +119,24 @@ class ConceptEntityPlanner:
         source = self._resolve_source(source_path)
         frontmatter, _ = _read_markdown(source)
         source_slug = str(frontmatter.get("slug") or source.stem)
+        source_domain = frontmatter.get("domain")
+        source_domain = source_domain if isinstance(source_domain, str) and source_domain else None
+        # Stage B output (semantic linker, digest-time): a per-candidate-id
+        # decision map. Every decision is revalidated here against the live
+        # wiki state before it is trusted.
+        link_info = frontmatter.get("digest_link")
+        alignments = link_info.get("alignments") if isinstance(link_info, dict) else None
+        alignments = alignments if isinstance(alignments, dict) else {}
         candidates = frontmatter.get("digest_candidates") or []
         actions = [
-            self._plan_candidate(candidate, source=source, source_frontmatter=frontmatter, source_slug=source_slug)
+            self._plan_candidate(
+                candidate,
+                source=source,
+                source_frontmatter=frontmatter,
+                source_slug=source_slug,
+                source_domain=source_domain,
+                link_alignment=alignments.get(str(candidate.get("id"))),
+            )
             for candidate in candidates
             if isinstance(candidate, dict)
         ]
@@ -145,10 +168,12 @@ class ConceptEntityPlanner:
                 if action.requires_confirmation or not action.evidence:
                     skipped.append(action)
                     continue
-                target = self._target_path(action)
-                if target.exists():
+                # slugs are unique across the whole library, domain dirs
+                # included, so the existence check must search all of them
+                if self._resolve_page_path(action.kind, action.target_slug or "").exists():
                     skipped.append(action)
                     continue
+                target = self._target_path(action)
                 target.write_text(_candidate_page(action), encoding="utf-8")
                 created.append(target)
                 self._update_index(
@@ -156,6 +181,7 @@ class ConceptEntityPlanner:
                     target_slug=action.target_slug,
                     title=action.candidate_name,
                     description=action.description,
+                    domain=action.domain,
                 )
             elif action.action in {"update_concept", "update_entity"}:
                 target = self._apply_update(action)
@@ -198,7 +224,9 @@ class ConceptEntityPlanner:
         """
         if not action.target_slug:
             return None
-        target = self._target_path(action)
+        # resolve, don't construct: the target may live in a domain subdir
+        # that differs from the source's domain (legacy flat pages included)
+        target = self._resolve_page_path(action.kind, action.target_slug)
         if not target.exists():
             return None
         frontmatter, body = _read_markdown(target)
@@ -230,11 +258,13 @@ class ConceptEntityPlanner:
         if not already_in_body:
             new_body = _append_line_to_section(body, "## Source Evidence", _source_evidence_line(action))
         target.write_text(_serialize_page(frontmatter, new_body), encoding="utf-8")
+        page_domain = frontmatter.get("domain")
         self._update_index(
             kind=action.kind,
             target_slug=action.target_slug,
             title=str(frontmatter.get("title") or action.target_slug),
             description=action.description,
+            domain=page_domain if isinstance(page_domain, str) and page_domain else None,
         )
         return target
 
@@ -260,7 +290,16 @@ class ConceptEntityPlanner:
         self._append_log("plan", "completed", f"source={plan.source_slug} output={path.as_posix()}")
         return path
 
-    def _plan_candidate(self, candidate: dict, *, source: Path, source_frontmatter: dict, source_slug: str) -> ConceptEntityPlanAction:
+    def _plan_candidate(
+        self,
+        candidate: dict,
+        *,
+        source: Path,
+        source_frontmatter: dict,
+        source_slug: str,
+        source_domain: str | None = None,
+        link_alignment: dict | None = None,
+    ) -> ConceptEntityPlanAction:
         kind = str(candidate.get("kind") or "")
         name = str(candidate.get("name") or "").strip()
         candidate_id = str(candidate.get("id") or f"{source_slug}:unknown")
@@ -276,6 +315,7 @@ class ConceptEntityPlanner:
             "source_path": source.as_posix(),
             "source_title": str(source_frontmatter.get("title") or source_slug),
             "group": candidate.get("group") if isinstance(candidate.get("group"), int) else None,
+            "domain": source_domain,
         }
         if kind not in {"concept", "entity"}:
             return ConceptEntityPlanAction(
@@ -327,7 +367,47 @@ class ConceptEntityPlanner:
             )
 
         pages = self._load_pages(kind)
-        exact = _find_exact_match(name, pages)
+        # Evidence never merges across domains (§4.7): pages from another
+        # domain are excluded from update/near-dup matching and can only
+        # yield a plan-only cross-domain link proposal. inbox is "not yet
+        # routed", not a real domain: an inbox source matches against the
+        # whole library (otherwise it would re-create duplicates of pages it
+        # cannot see), while its creates still land quarantined in inbox/.
+        def _same_domain(page: WikiPageRef) -> bool:
+            if source_domain is None or source_domain == INBOX_DOMAIN:
+                return True
+            return page.domain is None or page.domain == source_domain
+
+        in_domain = [page for page in pages if _same_domain(page)]
+        out_domain = [page for page in pages if not _same_domain(page)]
+
+        # Semantic linker decision (Stage B), revalidated against live state.
+        decision = str(link_alignment.get("decision") or "") if isinstance(link_alignment, dict) else ""
+        aligned_slug = str(link_alignment.get("slug") or "") if isinstance(link_alignment, dict) else ""
+        if decision == "discard":
+            return ConceptEntityPlanAction(
+                **base,
+                action="skip",
+                target_slug=None,
+                reason="semantic linker discarded the mention (claim/plot/one-off, not a reusable page)",
+                requires_confirmation=False,
+            )
+        if decision in {"existing", "cross_domain"} and aligned_slug:
+            aligned = next((page for page in pages if page.slug == aligned_slug), None)
+            if aligned is not None and _same_domain(aligned):
+                return ConceptEntityPlanAction(
+                    **base,
+                    action="update_concept" if kind == "concept" else "update_entity",
+                    target_slug=aligned.slug,
+                    reason="semantic linker aligned the candidate to an existing page",
+                    requires_confirmation=False,
+                )
+            if aligned is not None:
+                return self._cross_domain_action(base, aligned)
+            # aligned page no longer exists: fall through to the
+            # deterministic matcher below
+
+        exact = _find_exact_match(name, in_domain)
         if exact is not None:
             return ConceptEntityPlanAction(
                 **base,
@@ -336,7 +416,10 @@ class ConceptEntityPlanner:
                 reason="candidate matches an existing page slug, title, or alias",
                 requires_confirmation=False,
             )
-        near = _find_near_duplicate(name, pages)
+        cross = _find_exact_match(name, out_domain)
+        if cross is not None:
+            return self._cross_domain_action(base, cross)
+        near = _find_near_duplicate(name, in_domain)
         if near is not None:
             return ConceptEntityPlanAction(
                 **base,
@@ -352,6 +435,23 @@ class ConceptEntityPlanner:
             target_slug=target_slug,
             reason="new evidence-backed candidate with no existing exact or near match",
             requires_confirmation=False,
+        )
+
+    @staticmethod
+    def _cross_domain_action(base: dict, page: WikiPageRef) -> ConceptEntityPlanAction:
+        """Plan-only (§4.7): a same-name page exists in another domain. The
+        human decides between a cross-domain See Also pair or a new page
+        with a domain-suffixed slug; evidence is never merged across
+        domains, so apply_safe_creates always skips this action."""
+        return ConceptEntityPlanAction(
+            **base,
+            action="propose_cross_domain_link",
+            target_slug=page.slug,
+            reason=(
+                f"candidate matches page '{page.slug}' in domain '{page.domain}'; evidence stays "
+                "domain-scoped — review for a cross-domain See Also or a domain-suffixed new page"
+            ),
+            requires_confirmation=True,
         )
 
     def _propose_confidence_promotions(self, actions: list[ConceptEntityPlanAction]) -> list[ConceptEntityPlanAction]:
@@ -416,36 +516,52 @@ class ConceptEntityPlanner:
         return source
 
     def _load_pages(self, kind: str) -> list[WikiPageRef]:
+        """All pages of a kind, flat or nested one level under a <domain>/
+        subdirectory. Domain comes from frontmatter, falling back to the
+        directory name; legacy flat pages have domain None."""
         directory = self.wiki / ("concepts" if kind == "concept" else "entities")
         pages: list[WikiPageRef] = []
         if not directory.exists():
             return pages
-        for path in sorted(directory.glob("*.md")):
+        for path in sorted(directory.rglob("*.md")):
             frontmatter, _ = _read_markdown(path)
             aliases = frontmatter.get("aliases") or []
             if not isinstance(aliases, list):
                 aliases = [str(aliases)]
+            domain = frontmatter.get("domain")
+            if not isinstance(domain, str) or not domain:
+                domain = path.parent.name if path.parent != directory else None
             pages.append(
                 WikiPageRef(
                     slug=str(frontmatter.get("slug") or path.stem),
                     title=str(frontmatter.get("title") or path.stem),
                     aliases=[str(alias) for alias in aliases],
                     path=path,
+                    domain=domain,
                 )
             )
         return pages
 
     def _target_path(self, action: ConceptEntityPlanAction) -> Path:
         directory = self.wiki / ("concepts" if action.kind == "concept" else "entities")
+        if action.domain:
+            directory = directory / action.domain
         directory.mkdir(parents=True, exist_ok=True)
         return directory / f"{action.target_slug}.md"
 
     def _resolve_page_path(self, kind: str, slug: str) -> Path:
         """Read-only path lookup for an existing concept/entity page. Unlike
         `_target_path`, this never creates the parent directory, so it is
-        safe to call from plan-only and preview (dry-run) code paths."""
+        safe to call from plan-only and preview (dry-run) code paths.
+        Searches the flat legacy location first, then domain subdirectories;
+        slugs are unique across the whole library, so the first hit wins."""
         directory = self.wiki / ("concepts" if kind == "concept" else "entities")
-        return directory / f"{slug}.md"
+        flat = directory / f"{slug}.md"
+        if flat.exists() or not directory.exists() or not slug:
+            return flat
+        for path in sorted(directory.rglob(f"{slug}.md")):
+            return path
+        return flat
 
     def _ensure_structure(self) -> None:
         for path in [self.wiki / "concepts", self.wiki / "entities", self.root / "outputs"]:
@@ -463,14 +579,17 @@ class ConceptEntityPlanner:
         if not log.exists():
             log.write_text("---\ntype: system-log\ngraph-excluded: true\n---\n# Log\n", encoding="utf-8")
 
-    def _update_index(self, *, kind: str, target_slug: str, title: str, description: str | None) -> None:
+    def _update_index(self, *, kind: str, target_slug: str, title: str, description: str | None, domain: str | None = None) -> None:
         """Upsert one `## Key Concepts` / `## Key Entities` summary line.
 
         Format: `- [[slug|Title]] — <one-line summary> · <YYYY-MM-DD>`.
-        Matched by the `- [[slug|` prefix: an existing line has its summary
-        kept as-is (backfilled from `description` only if it had none yet)
-        and only the date refreshed; otherwise a new line is appended to the
-        section. Both create and update flows call this.
+        Matched by the `- [[slug|` prefix anywhere in the file: an existing
+        line has its summary kept as-is (backfilled from `description` only
+        if it had none yet) and only the date refreshed; otherwise a new
+        line is appended to the section — the plain legacy heading for
+        undomained pages, `## Key Concepts · <domain>` for domained ones
+        (§4.7 per-domain index sections). Both create and update flows call
+        this.
         """
         index = self.wiki / "index.md"
         text = index.read_text(encoding="utf-8")
@@ -484,6 +603,8 @@ class ConceptEntityPlanner:
             index.write_text(text, encoding="utf-8")
             return
         heading = "## Key Concepts" if kind == "concept" else "## Key Entities"
+        if domain:
+            heading = f"{heading} · {domain}"
         new_line = f"- [[{target_slug}|{title}]] — {_index_summary(description)} · {today}"
         text = _append_line_to_section(text, heading, new_line)
         index.write_text(text, encoding="utf-8")
@@ -510,6 +631,7 @@ def _candidate_page(action: ConceptEntityPlanAction) -> str:
             "title": action.candidate_name,
             "slug": action.target_slug,
             "aliases": aliases,
+            **({"domain": action.domain} if action.domain else {}),
             "date": today,
             "updated": today,
             "source_count": 1,
@@ -527,6 +649,7 @@ def _candidate_page(action: ConceptEntityPlanAction) -> str:
             "title": action.candidate_name,
             "slug": action.target_slug,
             "aliases": aliases,
+            **({"domain": action.domain} if action.domain else {}),
             "entity_type": "unknown",
             "date": today,
             "updated": today,

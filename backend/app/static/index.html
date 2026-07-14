@@ -146,6 +146,8 @@ label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; colo
           <input type="text" id="f_note" placeholder="给这条内容加个说明">
           <label>标签 tags（逗号分隔，可选）</label>
           <input type="text" id="f_tags" placeholder="例如: ai, 投研">
+          <label>主题域 domain（可选；不选则由 digest 封闭集自动归域，低置信进 inbox）</label>
+          <select id="f_domain"><option value="">— 自动归域 —</option></select>
           <button class="primary" id="submitBtn" type="submit">提交并处理</button>
         </form>
       </div>
@@ -300,6 +302,8 @@ $("#ingestForm").addEventListener("submit", async (e) => {
     tags: $("#f_tags").value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
     process_now: true,
   };
+  const domain = $("#f_domain").value;
+  if (domain) payload.tags.push("domain/" + domain);
   if (ingestMode === "url") {
     const url = $("#f_url").value.trim();
     if (!url) return toast("请输入 URL");
@@ -903,6 +907,19 @@ function graphNodeAt(p) {
 })();
 
 /* ---------- 启动 ---------- */
+async function loadDomains() {
+  try {
+    const data = await api("/wiki/domains");
+    const sel = $("#f_domain");
+    for (const d of data.domains) {
+      const opt = document.createElement("option");
+      opt.value = d.name;
+      opt.textContent = `${d.name} — ${d.description}`;
+      sel.appendChild(opt);
+    }
+  } catch (err) { /* 域层未启用时下拉保持"自动归域" */ }
+}
+loadDomains();
 loadItems();
 </script>
 </body>

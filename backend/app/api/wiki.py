@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.digest.service import DigestService
 from app.wiki.candidates import ConceptEntityPlanner
 from app.wiki.compiler import WikiCompiler
+from app.wiki.domains import configured_domains
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
@@ -29,6 +30,7 @@ _SLUG_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]*$")
 _LIST_KEYS = (
     "title",
     "slug",
+    "domain",
     "platform",
     "media_type",
     "source_url",
@@ -89,6 +91,13 @@ def _safe_page_path(kind: str, slug: str) -> Path:
     path = (root / f"{slug}.md").resolve()
     if not path.is_relative_to(root.resolve()):
         raise HTTPException(status_code=400, detail="Invalid slug")
+    if not path.exists() and root.exists():
+        # domain layer (§4.7): concepts/entities/synthesis may live one
+        # level down in a <domain>/ subdirectory; slugs stay unique
+        for candidate in sorted(root.rglob(f"{slug}.md")):
+            resolved = candidate.resolve()
+            if resolved.is_relative_to(root.resolve()):
+                return resolved
     if not path.exists():
         raise HTTPException(status_code=404, detail="Page not found")
     return path
@@ -105,6 +114,18 @@ def _read_page(path: Path) -> tuple[dict, str]:
         return {}, text
 
 
+@router.get("/domains")
+def list_domains() -> dict:
+    """Controlled domain vocabulary (§4.7) for the console's submission
+    dropdown. The inbox fallback is always last."""
+    return {
+        "domains": [
+            {"name": domain.name, "description": domain.description}
+            for domain in configured_domains()
+        ]
+    }
+
+
 @router.get("/pages")
 def list_pages(kind: str = "sources") -> dict:
     if kind not in PAGE_KINDS:
@@ -112,7 +133,7 @@ def list_pages(kind: str = "sources") -> dict:
     directory = _wiki_root() / kind
     pages = []
     if directory.exists():
-        for path in sorted(directory.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True):
+        for path in sorted(directory.rglob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True):
             frontmatter, _ = _read_page(path)
             summary = {key: frontmatter.get(key) for key in _LIST_KEYS if frontmatter.get(key) is not None}
             summary["slug"] = str(frontmatter.get("slug") or path.stem)
@@ -168,7 +189,7 @@ def get_graph(include_system: bool = False) -> dict:
         directory = wiki_root / kind
         if not directory.exists():
             continue
-        for path in sorted(directory.glob("*.md")):
+        for path in sorted(directory.rglob("*.md")):
             frontmatter, body = _read_page(path)
             if frontmatter.get("graph-excluded") is True and not include_system:
                 continue

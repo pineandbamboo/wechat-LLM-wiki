@@ -21,13 +21,17 @@ def test_digest_registry_uses_generic_model_configuration(monkeypatch):
     assert provider.model == "openrouter/free-model"
 
 
-def test_digest_registry_uses_provider_specific_api_key(monkeypatch):
+def test_digest_registry_uses_provider_specific_api_key(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "digest_provider", "openai-compatible")
     monkeypatch.setattr(settings, "model_provider", "openrouter")
     monkeypatch.setattr(settings, "model_api_key", None)
     monkeypatch.setattr(settings, "model_base_url", "https://openrouter.ai/api/v1")
     monkeypatch.setattr(settings, "model_name", "openrouter/free-model")
-    credential_provider = ApiKeyCredentialProvider({"OPENROUTER_API_KEY": "sk-openrouter"})
+    # default_secret_dir isolation: without it the provider falls back to
+    # ~/.config/wechat-LLM-wiki/secrets/model.api_key on developer machines
+    credential_provider = ApiKeyCredentialProvider(
+        {"OPENROUTER_API_KEY": "sk-openrouter"}, default_secret_dir=tmp_path
+    )
 
     provider = build_digest_provider(credential_provider)
 
@@ -36,14 +40,18 @@ def test_digest_registry_uses_provider_specific_api_key(monkeypatch):
     assert provider.api_key == "sk-openrouter"
 
 
-def test_digest_registry_uses_legacy_deepseek_api_key_credential_provider(monkeypatch):
+def test_digest_registry_uses_legacy_deepseek_api_key_credential_provider(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "digest_provider", "deepseek")
     monkeypatch.setattr(settings, "model_provider", None)
     monkeypatch.setattr(settings, "model_api_key", None)
     monkeypatch.setattr(settings, "model_base_url", None)
     monkeypatch.setattr(settings, "model_name", None)
     monkeypatch.setattr(settings, "deepseek_api_key", None)
-    credential_provider = ApiKeyCredentialProvider({"DEEPSEEK_API_KEY": "sk-from-provider"})
+    # default_secret_dir isolation: without it the provider falls back to
+    # ~/.config/wechat-LLM-wiki/secrets/model.api_key on developer machines
+    credential_provider = ApiKeyCredentialProvider(
+        {"DEEPSEEK_API_KEY": "sk-from-provider"}, default_secret_dir=tmp_path
+    )
 
     provider = build_digest_provider(credential_provider)
 

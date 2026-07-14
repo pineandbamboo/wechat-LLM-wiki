@@ -56,6 +56,7 @@ def test_p0_ingest_pipeline_via_fastapi(isolated_app):
             assert payload["platform"] == "web"
             assert payload["status"] in {"compiled", "synced", "skipped"}
             assert payload["status"] == "synced"
+            assert payload["sync_status"] == "skipped"
             assert payload["weknora_sync_status"] == "skipped"
 
             with sqlite3.connect(database) as conn:
@@ -79,7 +80,9 @@ def test_p0_ingest_pipeline_via_fastapi(isolated_app):
             source_path = Path(payload["source_page_path"])
             assert source_path.exists()
             assert source_path.parent == kb / "wiki" / "sources"
-            assert "weknora_sync_status: skipped" in source_path.read_text(encoding="utf-8")
+            source_text = source_path.read_text(encoding="utf-8")
+            assert "sync_status: skipped" in source_text
+            assert "weknora_sync_status: skipped" in source_text
 
             log_text = (kb / "wiki" / "log.md").read_text(encoding="utf-8")
             assert f" | ingest | {item_id} | synced | " in log_text
@@ -92,6 +95,7 @@ def test_p0_ingest_pipeline_via_fastapi(isolated_app):
             assert current["error_message"] is None
             assert current["raw_path"] == payload["raw_path"]
             assert current["source_page_path"] == payload["source_page_path"]
+            assert current["sync_status"] == "skipped"
             assert current["weknora_sync_status"] == "skipped"
     finally:
         if hasattr(app.state, "adapter_factory"):

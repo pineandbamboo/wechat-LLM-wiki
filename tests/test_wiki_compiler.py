@@ -44,11 +44,14 @@ def test_wiki_source_page_generation(isolated_app):
     assert fm["raw_sha256"] == "abc123"
     assert fm["raw_package_path"].endswith("raw/web/pkg")
     assert fm["processed"] is True
+    assert fm["sync_status"] == "pending"
+    assert fm["sync_targets"] == []
     assert fm["weknora_sync_status"] == "pending"
     assert "- [[example-source|Example Source]]" in (kb / "wiki" / "index.md").read_text(encoding="utf-8")
 
     compiler.update_weknora_status(source, "skipped")
     assert _frontmatter(source)["weknora_sync_status"] == "skipped"
+    assert _frontmatter(source)["sync_status"] == "skipped"
 
     compiler.append_log("ingest", "item-1", "synced", "ok")
     assert " | ingest | item-1 | synced | ok" in (kb / "wiki" / "log.md").read_text(encoding="utf-8")
@@ -82,6 +85,34 @@ def test_source_page_with_adapter_warning_is_partial(isolated_app):
 
     assert _frontmatter(source)["parsing_status"] == "partial"
     assert f"- {warning}" in text
+
+
+def test_compile_source_keeps_legacy_weknora_status_keyword(isolated_app):
+    kb = isolated_app["knowledge_base"]
+    compiler = WikiCompiler(root=kb)
+    item = Item(
+        id="item-legacy",
+        original_url="https://example.com/legacy",
+        normalized_url="https://example.com/legacy",
+        platform="web",
+        status="normalized",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+    parsed = ParsedItem(
+        title="Legacy Sync Source",
+        platform="web",
+        source_url="https://example.com/legacy",
+        canonical_source="https://example.com/legacy",
+        collected_at=datetime.now(timezone.utc),
+        markdown="# Legacy Sync Source\n\nUseful content.",
+    )
+
+    source = compiler.compile_source(item, parsed, kb / "raw" / "web" / "legacy", "rawhash", weknora_status="skipped")
+
+    fm = _frontmatter(source)
+    assert fm["sync_status"] == "skipped"
+    assert fm["weknora_sync_status"] == "skipped"
 
 
 def test_source_page_uses_adapter_content_hash_for_dedup_lookup(isolated_app):

@@ -10,7 +10,7 @@ Codex 每次改动前必须先阅读：
 - `docs/INGEST_WORKFLOW.md`
 - `docs/WIKI_SCHEMA.md`
 
-不要先做 UI。不要先做复杂平台爬虫。先把状态机、本地 Raw/Wiki 写入、WeKnora 同步闭环跑通。
+不要先做 UI。不要先做复杂平台爬虫。先把状态机、本地 Raw/Wiki 写入、可选 Sync / Publish 闭环跑通。
 
 ## P0 — 最小可运行闭环
 
@@ -178,7 +178,7 @@ Status: implemented. Metadata extraction and subtitle download are implemented t
 
 MVP 的规则占位已经升级为 P2-Digest core；下一步不是继续泛化为“接 LLM”，而是把已生成的 candidates 纳入结构化生命周期和可审查维护计划。
 
-Status: P2-Digest core implemented. Source pages, local Markdown, and text inputs can now run an LLM-first digest pass with DeepSeek V4 Pro via OpenAI-compatible API, falling back to a null/skipped provider when no key is configured. The digest pass writes source-page summary, key points, low-confidence concept/entity candidates, evidence anchors, related questions, limitations, confidence notes, and digest provenance frontmatter without modifying Raw. DeepSeek keys are resolved through the generic API-key credential provider (`DEEPSEEK_API_KEY`, `DEEPSEEK_API_KEY_FILE`, then `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`) to leave room for future GUI and managed-membership credentials.
+Status: P2-Digest core implemented. Source pages, local Markdown, and text inputs can now run an LLM-first digest pass through a provider-neutral OpenAI-compatible model API, falling back to a null/skipped provider when no key is configured. DeepSeek V4 Pro remains the default cost-effective profile, but `DIGEST_PROVIDER=openai-compatible` plus `MODEL_PROVIDER`, `MODEL_API_KEY(_FILE)`, `MODEL_BASE_URL`, and `MODEL_NAME` can target OpenRouter, OpenAI-compatible gateways, vLLM/Ollama proxies, or future managed-member credentials. The digest pass writes source-page summary, key points, low-confidence concept/entity candidates, evidence anchors, related questions, limitations, confidence notes, and digest provenance frontmatter without modifying Raw. Legacy DeepSeek keys (`DEEPSEEK_API_KEY`, `DEEPSEEK_API_KEY_FILE`, then `~/.config/wechat-LLM-wiki/secrets/deepseek.api_key`) remain supported.
 
 First-principles decision: P2.1 is not "let the LLM rewrite the Wiki." It is a candidate lifecycle:
 
@@ -268,6 +268,8 @@ Implement the query rule as code:
 
 ### P2.2 QUESTIONS 匹配
 
+Status: implemented. `QuestionMatcher` reads `wiki/QUESTIONS.md` open questions, performs deterministic keyword overlap against source pages, writes `questions_checked_at` and `question_matches` to source frontmatter, and exposes `scripts/wiki_questions.py check|check-all`. Ingest runs this check after digest and before sync.
+
 读取 QUESTIONS，基于关键词/LLM 判断新 source 是否相关。
 
 ### P2.3 Lint
@@ -335,7 +337,9 @@ Borrow the PageIndex-style idea of long-document trees, but place it under docum
 
 ### P-Sync.1 接口与迁移
 
-建 `backend/app/sync/`（base/dispatcher/registry/state），把 WeKnora 平迁为第一个 sink；processor 改接 `SyncDispatcher`；items 表与 source frontmatter 去 WeKnora 化（改为聚合 `sync_status` + sync-state 文件）；附 SQLite migration。验收：现有 pytest 全绿，WeKnora 单 sink 行为不变。
+Status: MVP implemented. `backend/app/sync/` now provides base/dispatcher/registry/state plus an optional WeKnora sink. `SYNC_SINKS` defaults to empty, so the MVP completes local Raw/Wiki ingest with `sync_status: skipped` and no external WeKnora call. `processor` now calls `SyncDispatcher`; items/source pages carry generic `sync_status` / `sync_targets`, while legacy `weknora_*` fields remain for compatibility during this migration. `.sync/<slug>.json` stores sink-level results and external IDs.
+
+Remaining migration work: fully remove legacy WeKnora-specific item/frontmatter fields after compatibility review, add explicit migration tests for older SQLite files, and then add more sinks without changing processor.
 
 ### P-Sync.2 飞书 sink
 

@@ -1,6 +1,6 @@
 # AI Capability Interfaces — LLM / Vision / ASR
 
-Status: **Design only. Not implemented.** 本文档供后续 agent 接手实现。
+Status: **Partially implemented for digest LLM.** Digest now uses a provider-neutral OpenAI-compatible model API with DeepSeek as the default profile. The broader `backend/app/ai/` provider skeleton is still design-only.
 Last updated: 2026-06-26
 Owner of design: architecture refactor (claude/modular-sync-layer-design)
 
@@ -119,10 +119,18 @@ AI_LLM_PROVIDER=            # 例: openai_compatible / null
 AI_VISION_PROVIDER=        # 例: local_ocr / llm_vision / null
 AI_ASR_PROVIDER=           # 例: faster_whisper / funasr / null
 
-# LLM（OpenAI 兼容，含本地 ollama/vLLM）
-AI_LLM_BASE_URL=
-AI_LLM_API_KEY=
-AI_LLM_MODEL=
+# Digest LLM（OpenAI-compatible，含 OpenRouter / 本地 vLLM / Ollama proxy）
+DIGEST_PROVIDER=openai-compatible
+MODEL_PROVIDER=openrouter
+MODEL_BASE_URL=https://openrouter.ai/api/v1
+MODEL_API_KEY=
+MODEL_NAME=openrouter/free-model
+
+# DeepSeek legacy profile remains supported.
+DIGEST_PROVIDER=deepseek
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DIGEST_MODEL=deepseek-v4-pro
 
 # ASR
 AI_ASR_MODEL=faster-whisper-medium

@@ -4,7 +4,7 @@
 
 用户在微信生态里有大量信息来源：微信公众号文章、Bilibili 链接、小红书图文、抖音视频、网页文章、PDF、截图、个人笔记。传统做法是收藏、发给文件传输助手、保存到浏览器书签或 Obsidian，但这些信息最终容易变成死链接、碎片、重复摘要和不可追溯的临时问答。
 
-本项目目标是把“转发收藏”变成“自动沉淀”：用户只负责把链接/图片/文件转发到一个固定入口，系统负责离线备份、解析、转写、标准化、编译到 LLM Wiki，并同步到 WeKnora 用于检索问答。
+本项目目标是把“转发收藏”变成“自动沉淀”：用户只负责把链接/图片/文件转发到一个固定入口，系统负责离线备份、解析、转写、标准化、编译到 LLM Wiki，并可选发布到 WeKnora 等下游用于检索问答。
 
 ## 2. 一句话目标
 
@@ -22,7 +22,7 @@
 
 ### 场景 A：微信公众号文章收藏
 
-用户在微信中看到一篇公众号文章，转发给固定入口。系统保存原文 URL、HTML、正文 Markdown、图片、封面、作者、公众号名、发布时间，生成 source page 并同步到 WeKnora。
+用户在微信中看到一篇公众号文章，转发给固定入口。系统保存原文 URL、HTML、正文 Markdown、图片、封面、作者、公众号名、发布时间，生成 source page，并按配置可选发布到 WeKnora 等 sink。
 
 ### 场景 B：Bilibili 视频收藏
 
@@ -42,7 +42,7 @@
 
 ### 场景 F：文件/文档收藏
 
-用户向入口发送 PDF、Office、EPub、CSV、JSON、XML、ZIP 等文件，或发送指向这类文件的 URL。系统先保存原始文件到 RawPackage，再使用文件 adapter 转 Markdown，生成 source page 并同步到 WeKnora。文件 URL 不由转换器直接抓取，必须先经过本项目的下载、归档、hash 和 failure 记录流程。
+用户向入口发送 PDF、Office、EPub、CSV、JSON、XML、ZIP 等文件，或发送指向这类文件的 URL。系统先保存原始文件到 RawPackage，再使用文件 adapter 转 Markdown，生成 source page，并按配置可选发布到下游 sink。文件 URL 不由转换器直接抓取，必须先经过本项目的下载、归档、hash 和 failure 记录流程。
 
 ### 场景 G：查询与合成
 
@@ -149,11 +149,12 @@ Wiki 编译器的增强阶段必须遵循：
 
 长文档可在文件 adapter 之后生成 `document_tree.json` 这类结构化目录树，用于后续 digest、查询和证据定位；它不能替代 RawPackage，也不能绕过本项目下载、归档和 hash 流程。
 
-### F6 WeKnora 同步
+### F6 Optional Sync / Publish
 
-- 使用 WeKnora manual knowledge API 同步 Markdown。
-- 每个 source page frontmatter 记录 `weknora_knowledge_id`。
-- 失败时记录 `weknora_sync_status: failed`。
+- MVP 默认不启用外部 sink，本地 Raw/Wiki 完成即记录 `sync_status: skipped`。
+- WeKnora 作为可选 sink，可通过 `SYNC_SINKS=weknora` 使用 manual knowledge API 发布 Markdown。
+- source page frontmatter 记录聚合 `sync_status` / `sync_targets`；外部 sink ID 进入 `wiki/.sync/<slug>.json`。
+- legacy `weknora_*` 字段在迁移期保留兼容，不作为新的通用契约。
 
 ### F7 健康检查
 
@@ -165,7 +166,7 @@ Wiki 编译器的增强阶段必须遵循：
 - stub pages
 - duplicate URL
 - stale pages
-- WeKnora sync status
+- Sync / publish status
 
 ### F8 Wiki-first 查询
 

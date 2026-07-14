@@ -3,10 +3,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from app.digest.models import DigestCandidate, DigestEvidencePoint, DigestOutput
+from app.digest.models import DigestCandidate, DigestEvidencePoint, DigestOutput, OutlineChapter
 
 
-TAG_RE = re.compile(r"^[a-z0-9][a-z0-9/-]{0,63}$")
+# Lowercase ASCII plus CJK; models digesting Chinese sources naturally emit
+# Chinese tags and rejecting them only produced warning noise.
+TAG_RE = re.compile(r"^[a-z0-9一-鿿][a-z0-9一-鿿/-]{0,63}$")
 
 
 @dataclass(frozen=True)
@@ -73,9 +75,28 @@ class DigestValidator:
                 related_questions=related_questions,
                 limitations=limitations,
                 confidence_notes=confidence_notes,
+                outline=_clean_outline(output.outline, warnings),
             ),
             warnings=warnings,
         )
+
+
+def _clean_outline(outline: list[OutlineChapter], warnings: list[str]) -> list[OutlineChapter]:
+    clean: list[OutlineChapter] = []
+    for chapter in outline[:60]:
+        title = chapter.title.strip()
+        if not title:
+            continue
+        clean.append(
+            OutlineChapter(
+                title=title[:200],
+                summary=(chapter.summary or "").strip()[:300] or None,
+                concepts=[name.strip() for name in chapter.concepts if name.strip()][:12],
+            )
+        )
+    if len(outline) > 60:
+        warnings.append("outline truncated to 60 chapters")
+    return clean
 
 
 def _clean_tags(tags: list[str], warnings: list[str]) -> list[str]:

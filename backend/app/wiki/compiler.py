@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
@@ -6,7 +7,11 @@ from app.models.item import Item
 from app.models.parsed import ParsedItem
 from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
+from app.wiki.domains import resolve_domain_tag
 from app.wiki.templates import source_page
+
+logger = logging.getLogger(__name__)
+
 
 class WikiCompiler:
     def __init__(self, root: Path | None = None) -> None:
@@ -34,8 +39,18 @@ class WikiCompiler:
             if not path.exists():
                 path.write_text(content, encoding="utf-8")
 
-    def compile_source(self, item: Item, parsed: ParsedItem, raw_path: Path, raw_sha256: str, weknora_status: str = "pending") -> Path:
+    def compile_source(
+        self,
+        item: Item,
+        parsed: ParsedItem,
+        raw_path: Path,
+        raw_sha256: str,
+        sync_status: str = "pending",
+        weknora_status: str | None = None,
+    ) -> Path:
         self.ensure_structure()
+        if weknora_status is not None:
+            sync_status = weknora_status
         slug = make_slug(parsed.title, fallback=item.id)
         target = self.wiki / "sources" / f"{slug}.md"
         if target.exists():
@@ -48,10 +63,17 @@ class WikiCompiler:
         tags = ["source", f"platform/{parsed.platform}"]
         if source_type == "personal-writing":
             tags.append("personal-writing")
+        # Domain routing (§4.7): a submission-time domain tag wins; untagged
+        # sources are classified by the digest link stage later (low
+        # confidence -> inbox).
+        domain = resolve_domain_tag(item.tags)
+        if domain:
+            tags.append(f"domain/{domain}")
         fm = {
             "type": "source",
             "title": parsed.title,
             "slug": slug,
+            "domain": domain,
             "platform": parsed.platform,
             "source_url": parsed.source_url,
             "canonical_source": parsed.canonical_source,
@@ -68,7 +90,9 @@ class WikiCompiler:
             "source_type": source_type,
             "processed": True,
             "parsing_status": "partial" if parsed.warnings else "success",
-            "weknora_sync_status": weknora_status,
+            "sync_status": sync_status,
+            "sync_targets": [],
+            "weknora_sync_status": sync_status,
             "weknora_knowledge_id": None,
             "confidence": "low",
             "tags": tags,
@@ -80,6 +104,8 @@ class WikiCompiler:
             "digest_generated_at": None,
             "digest_warnings": [],
             "digest_candidates": [],
+            "questions_checked_at": None,
+            "question_matches": [],
             "ai_enrichment": {},
         }
         body = {
@@ -104,9 +130,10 @@ class WikiCompiler:
                 continue
             try:
                 _, fm_text, _ = text.split("---", 2)
-            except ValueError:
+                data = yaml.safe_load(fm_text) or {}
+            except (ValueError, yaml.YAMLError):
+                logger.warning("skipping source page with malformed frontmatter: %s", source_path)
                 continue
-            data = yaml.safe_load(fm_text) or {}
             if data.get("content_sha256") == content_hash:
                 return source_path
         return None
@@ -118,17 +145,44 @@ class WikiCompiler:
         knowledge_id: str | None = None,
         error: str | None = None,
     ) -> None:
+        self.update_sync_status(
+            source_path,
+            status,
+            targets=["weknora"] if status not in {"pending", "skipped"} else [],
+            legacy_weknora_status=status,
+            legacy_weknora_knowledge_id=knowledge_id,
+            error=error,
+        )
+
+    def update_sync_status(
+        self,
+        source_path: Path,
+        status: str,
+        targets: list[str] | None = None,
+        legacy_weknora_status: str | None = None,
+        legacy_weknora_knowledge_id: str | None = None,
+        error: str | None = None,
+    ) -> None:
         text = source_path.read_text(encoding="utf-8")
         if not text.startswith("---"):
             return
-        _, fm_text, body = text.split("---", 2)
-        data = yaml.safe_load(fm_text) or {}
-        data["weknora_sync_status"] = status
-        data["weknora_knowledge_id"] = knowledge_id
+        try:
+            _, fm_text, body = text.split("---", 2)
+            data = yaml.safe_load(fm_text) or {}
+        except (ValueError, yaml.YAMLError):
+            logger.warning("cannot update sync status; malformed frontmatter in %s", source_path)
+            return
+        data["sync_status"] = status
+        data["sync_targets"] = targets or []
+        data["weknora_sync_status"] = legacy_weknora_status or status
+        data["weknora_knowledge_id"] = legacy_weknora_knowledge_id
         if error:
-            data["weknora_sync_error"] = error
-        elif "weknora_sync_error" in data:
-            data.pop("weknora_sync_error")
+            data["sync_error"] = error
+            if legacy_weknora_status == "failed":
+                data["weknora_sync_error"] = error
+        else:
+            data.pop("sync_error", None)
+            data.pop("weknora_sync_error", None)
         source_path.write_text(
             "---\n" + yaml.safe_dump(data, allow_unicode=True, sort_keys=False).strip() + "\n---" + body,
             encoding="utf-8",

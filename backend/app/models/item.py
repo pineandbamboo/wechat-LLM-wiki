@@ -1,7 +1,8 @@
 from datetime import datetime
-from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
+from app.compat import StrEnum
 from app.models.input_event import InputEvent
 
 class Platform(StrEnum):
@@ -68,6 +69,8 @@ class Item(BaseModel):
     raw_path: str | None = None
     raw_sha256: str | None = None
     source_page_path: str | None = None
+    sync_status: str | None = None
+    sync_detail: dict | None = None
     weknora_sync_status: str | None = None
     weknora_knowledge_id: str | None = None
     error_message: str | None = None

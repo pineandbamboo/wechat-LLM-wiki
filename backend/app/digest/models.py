@@ -33,6 +33,9 @@ class DigestInput(BaseModel):
     content_sha256: str
     evidence_anchors: list[EvidenceAnchor] = Field(default_factory=list)
     is_personal_writing: bool = False
+    # User-maintained rule text from wiki/schema/DIGEST_SKILL.md (P-D3.2),
+    # appended to the compile system prompt. None = no extra rules.
+    skill_text: str | None = None
 
 
 class DigestEvidencePoint(BaseModel):
@@ -68,6 +71,17 @@ class StructuredDigestCandidate(BaseModel):
     model: str | None = None
     content_sha256: str
     external_fact_support: bool = True
+    # Chunk index (1-based) the candidate was first extracted from, for
+    # chunked long-document digests. None for single-pass digests.
+    group: int | None = None
+
+
+class OutlineChapter(BaseModel):
+    """One chapter/section of a long-document structure outline."""
+
+    title: str
+    summary: str | None = None
+    concepts: list[str] = Field(default_factory=list)
 
 
 class DigestOutput(BaseModel):
@@ -79,6 +93,9 @@ class DigestOutput(BaseModel):
     related_questions: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     confidence_notes: list[str] = Field(default_factory=list)
+    # Only meaningful for synthesis over multi-chunk inputs; chunk-level
+    # digests normally return an empty list.
+    outline: list[OutlineChapter] = Field(default_factory=list)
 
 
 class DigestProviderResult(BaseModel):

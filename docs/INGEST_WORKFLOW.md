@@ -17,7 +17,7 @@ receive
   -> concepts/entities
   -> questions
   -> index/overview/log
-  -> WeKnora sync
+  -> optional sync/publish
 ```
 
 ## 2. 详细步骤
@@ -277,11 +277,13 @@ MVP：关键词匹配。
 - `wiki/overview.md`
 - `wiki/log.md`
 
-### Step 14 WeKnora Sync
+### Step 14 Optional Sync / Publish
 
-把 source page 或 normalized Markdown 同步到 WeKnora。
+把 source page 发布到已配置的 sink。MVP 默认不启用任何外部 sink，记录 `sync_status: skipped`，本地 Raw/Wiki 流程仍视为完成。
 
-建议同步内容：source page 完整 Markdown，而不是 raw HTML。
+WeKnora 是可选 sink：只有 `SYNC_SINKS=weknora` 且 WeKnora 配置完整时才会调用。
+
+建议发布内容：source page 完整 Markdown，而不是 raw HTML。
 
 失败不回滚本地 Wiki。
 

@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Wiki 控制台</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --line: #e3e6ea; --text: #1c2126; --muted: #68737e;
+  --accent: #2563eb; --accent-soft: #eaf1fe; --ok: #16803c; --ok-soft: #e5f6ec;
+  --warn: #b45309; --warn-soft: #fdf1e0; --err: #b91c1c; --err-soft: #fdeaea;
+  --code-bg: #f1f3f5; --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a; --panel: #1d2126; --line: #30363d; --text: #e6e8ea; --muted: #9aa4ae;
+    --accent: #5b8def; --accent-soft: #1e2a41; --ok: #4ade80; --ok-soft: #14301f;
+    --warn: #fbbf24; --warn-soft: #35270c; --err: #f87171; --err-soft: #3a1414;
+    --code-bg: #262b31;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 24px; padding: 12px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: none; color: var(--muted); padding: 8px 14px; cursor: pointer;
+  border-radius: 8px; font-size: 14px; }
+nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+section.view { display: none; }
+section.view.active { display: block; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.split { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(320px, 4fr); gap: 16px; align-items: start; }
+.split3 { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .split, .split3 { grid-template-columns: 1fr; } }
+label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
+input[type=text], input[type=url], textarea, select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text); font: inherit; }
+textarea { min-height: 88px; resize: vertical; }
+button.primary { background: var(--accent); color: #fff; border: 0; padding: 9px 18px;
+  border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; margin-top: 12px; }
+button.primary:disabled { opacity: .5; cursor: default; }
+button.ghost { background: none; border: 1px solid var(--line); color: var(--text);
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+button.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.mode-switch { display: flex; gap: 8px; margin-bottom: 4px; }
+.mode-switch button { flex: 1; padding: 8px; border: 1px solid var(--line); background: var(--bg);
+  color: var(--muted); border-radius: 8px; cursor: pointer; font: inherit; }
+.mode-switch button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: var(--accent-soft); }
+tr.selected td { background: var(--accent-soft); }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--err-soft); color: var(--err); }
+.badge.info { background: var(--accent-soft); color: var(--accent); }
+.muted { color: var(--muted); }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 13px; word-break: break-all; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar .spacer { flex: 1; }
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 8px;
+  opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 80vw; z-index: 20; }
+#toast.show { opacity: .95; }
+article.md { line-height: 1.75; overflow-wrap: break-word; }
+article.md h1 { font-size: 22px; } article.md h2 { font-size: 18px; margin-top: 28px;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+article.md h3 { font-size: 15px; }
+article.md code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+article.md pre { background: var(--code-bg); padding: 12px; border-radius: 8px; overflow-x: auto; }
+article.md pre code { background: none; padding: 0; }
+article.md blockquote { border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 14px; color: var(--muted); }
+article.md a { color: var(--accent); text-decoration: none; }
+article.md a:hover { text-decoration: underline; }
+article.md hr { border: 0; border-top: 1px solid var(--line); }
+.list-col { max-height: 72vh; overflow-y: auto; }
+.pagelist button { display: block; width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px solid var(--line); padding: 10px 8px; cursor: pointer; color: var(--text); font: inherit; }
+.pagelist button:hover, .pagelist button.active { background: var(--accent-soft); border-radius: 6px; }
+.pagelist .sub { font-size: 12px; color: var(--muted); }
+details.fm { margin-bottom: 14px; }
+details.fm pre { font-size: 12px; background: var(--code-bg); padding: 10px; border-radius: 8px; overflow-x: auto; }
+.empty { padding: 40px 0; text-align: center; color: var(--muted); }
+.notice { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; margin-bottom: 12px; }
+#graphWrap { position: relative; }
+#graphCanvas { width: 100%; height: 68vh; display: block; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line); cursor: grab; touch-action: none; }
+#graphCanvas.dragging { cursor: grabbing; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted);
+  margin-top: 8px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+label.chk { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--text);
+  font-size: 13px; cursor: pointer; }
+#graphTip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg);
+  padding: 4px 10px; border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .15s;
+  max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLM Wiki 控制台</h1>
+  <nav id="tabs">
+    <button data-view="ingest" class="active">摄入</button>
+    <button data-view="wiki">Wiki</button>
+    <button data-view="graph">图谱</button>
+    <button data-view="candidates">候选审阅</button>
+    <button data-view="drafts">合并草稿</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============ 摄入 ============ -->
+<section class="view active" id="view-ingest">
+  <div class="split">
+    <div>
+      <div class="panel" style="margin-bottom:16px">
+        <div class="mode-switch" id="ingestMode">
+          <button data-mode="url" class="active">链接</button>
+          <button data-mode="file">文件</button>
+          <button data-mode="text">文本 / 笔记</button>
+        </div>
+        <form id="ingestForm">
+          <div data-for="url">
+            <label>URL（微信公众号 / B站 / 小红书 / 抖音 / 网页 / PDF 链接）</label>
+            <input type="url" id="f_url" placeholder="https://mp.weixin.qq.com/s/...">
+          </div>
+          <div data-for="file" style="display:none">
+            <label>文件（PDF / Office / EPUB / CSV / JSON / XML / ZIP）</label>
+            <input type="file" id="f_file">
+          </div>
+          <div data-for="text" style="display:none">
+            <label>正文文本</label>
+            <textarea id="f_text" placeholder="粘贴要入库的文本或笔记…"></textarea>
+          </div>
+          <label>备注 note（可选）</label>
+          <input type="text" id="f_note" placeholder="给这条内容加个说明">
+          <label>标签 tags（逗号分隔，可选）</label>
+          <input type="text" id="f_tags" placeholder="例如: ai, 投研">
+          <label>主题域 domain（可选；不选则由 digest 封闭集自动归域，低置信进 inbox）</label>
+          <select id="f_domain"><option value="">— 自动归域 —</option></select>
+          <button class="primary" id="submitBtn" type="submit">提交并处理</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="toolbar">
+          <strong>最近条目</strong>
+          <span class="muted" id="pollHint"></span>
+          <span class="spacer"></span>
+          <select id="statusFilter" style="width:auto">
+            <option value="">全部状态</option>
+            <option value="synced">synced</option>
+            <option value="failed">failed</option>
+            <option value="duplicate">duplicate</option>
+          </select>
+          <button class="ghost" onclick="loadItems()">刷新</button>
+        </div>
+        <table id="itemTable"><thead>
+          <tr><th>标题 / 来源</th><th>平台</th><th>状态</th><th>时间</th></tr>
+        </thead><tbody></tbody></table>
+        <div class="empty" id="itemEmpty" style="display:none">还没有条目，提交一个链接试试。</div>
+      </div>
+    </div>
+    <div class="panel" id="itemDetail"><div class="empty">选择左侧条目查看详情</div></div>
+  </div>
+</section>
+
+<!-- ============ Wiki ============ -->
+<section class="view" id="view-wiki">
+  <div class="toolbar">
+    <select id="wikiKind" style="width:auto">
+      <option value="sources">Sources 来源</option>
+      <option value="concepts">Concepts 概念</option>
+      <option value="entities">Entities 实体</option>
+      <option value="synthesis">Synthesis 合成</option>
+      <option value="meta:index">Index 索引</option>
+      <option value="meta:overview">Overview 总览</option>
+      <option value="meta:questions">Questions 问题</option>
+      <option value="meta:log">Log 日志</option>
+    </select>
+    <button class="ghost" onclick="loadWiki()">刷新</button>
+  </div>
+  <div class="split3">
+    <div class="panel list-col"><div class="pagelist" id="wikiList"></div>
+      <div class="empty" id="wikiEmpty" style="display:none">暂无页面</div></div>
+    <div class="panel" id="wikiViewer"><div class="empty">选择左侧页面</div></div>
+  </div>
+</section>
+
+<!-- ============ 图谱 ============ -->
+<section class="view" id="view-graph">
+  <div class="toolbar">
+    <label class="chk"><input type="checkbox" data-kind="sources" checked> 文章</label>
+    <label class="chk"><input type="checkbox" data-kind="chapter" checked> 章节</label>
+    <label class="chk"><input type="checkbox" data-kind="concepts" checked> 概念</label>
+    <label class="chk"><input type="checkbox" data-kind="entities" checked> 实体</label>
+    <label class="chk"><input type="checkbox" data-kind="synthesis" checked> 合成</label>
+    <label class="chk"><input type="checkbox" data-kind="ghost" checked> 候选(ghost)</label>
+    <span class="spacer"></span>
+    <input type="text" id="graphSearch" placeholder="搜索标题…" style="width:180px">
+    <button class="ghost" onclick="graphRelayout()">重新布局</button>
+    <button class="ghost" onclick="loadGraph(true)">刷新</button>
+  </div>
+  <div id="graphWrap">
+    <canvas id="graphCanvas"></canvas>
+    <div id="graphTip"></div>
+    <div class="empty" id="graphEmpty" style="display:none;position:absolute;inset:0;padding-top:26vh">
+      图谱为空——先摄入内容，digest 生成候选或 safe-create 概念页后，这里会出现链接网络。</div>
+  </div>
+  <div class="legend" id="graphLegend">
+    <span><i style="background:var(--accent)"></i> 文章 source</span>
+    <span><i style="background:var(--muted);border-radius:2px"></i> 章节 chapter</span>
+    <span><i style="background:var(--ok)"></i> 概念 concept</span>
+    <span><i style="background:var(--warn)"></i> 实体 entity</span>
+    <span><i style="background:#a78bfa"></i> 合成 synthesis</span>
+    <span><i style="background:none;border:1.5px dashed var(--muted)"></i> 未创建候选 ghost</span>
+    <span class="muted">拖拽节点 / 滚轮缩放 / 点击节点打开页面</span>
+  </div>
+</section>
+
+<!-- ============ 候选审阅 ============ -->
+<section class="view" id="view-candidates">
+  <div class="notice">安全边界：这里只允许「生成计划」和「安全创建低置信草稿页」。合并、重命名、去重、置信度提升
+    一律停留在计划中，需按 AGENTS.md 人工确认执行。</div>
+  <div class="toolbar">
+    <select id="candSource" style="min-width:320px;width:auto"></select>
+    <button class="ghost" onclick="loadCandidateSource()">查看候选</button>
+    <span class="spacer"></span>
+    <button class="ghost" onclick="rerunMissing()">补跑缺失 digest</button>
+    <button class="ghost" id="planBtn" onclick="runPlan()" disabled>生成计划 (dry-run)</button>
+    <button class="primary" id="applyBtn" onclick="runApply()" disabled style="margin:0">应用安全创建</button>
+  </div>
+  <div class="panel" id="candPanel"><div class="empty">选择一个 source 页面查看 digest 候选</div></div>
+  <div class="panel" id="planPanel" style="margin-top:16px;display:none"></div>
+</section>
+
+<!-- ============ 合并草稿 ============ -->
+<section class="view" id="view-drafts">
+  <div class="notice">merge-draft 是 diff 审阅：模型只产出「融合后的 Definition + 矛盾标注」，批准才落盘；
+    矛盾会同时写入页面 Contradictions 段并转入 QUESTIONS.md，永不自动裁决。</div>
+  <div class="toolbar">
+    <select id="draftSource" style="min-width:320px;width:auto"></select>
+    <button class="ghost" id="genDraftBtn" onclick="generateDrafts()">对该 source 生成草稿</button>
+    <span class="spacer"></span>
+    <button class="ghost" onclick="loadMergeDrafts()">刷新队列</button>
+  </div>
+  <div id="draftList"></div>
+  <div class="empty" id="draftEmpty" style="display:none">审阅队列为空——选择一个 source 生成合并草稿。</div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const API = "/api/v1";
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, ms = 2600) {
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), ms);
+}
+async function api(path, opts = {}) {
+  const resp = await fetch(API + path, {
+    headers: { "Content-Type": "application/json" }, ...opts });
+  if (!resp.ok) {
+    let detail = resp.statusText;
+    try { detail = (await resp.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return resp.json();
+}
+
+/* ---------- tabs ---------- */
+$("#tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelectorAll("section.view").forEach(v =>
+    v.classList.toggle("active", v.id === "view-" + btn.dataset.view));
+  if (btn.dataset.view === "wiki") loadWiki();
+  if (btn.dataset.view === "candidates") loadCandidateSources();
+  if (btn.dataset.view === "graph") loadGraph();
+  if (btn.dataset.view === "drafts") { loadDraftSources(); loadMergeDrafts(); }
+});
+
+/* ---------- 摄入 ---------- */
+let ingestMode = "url";
+$("#ingestMode").addEventListener("click", (e) => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  ingestMode = btn.dataset.mode;
+  document.querySelectorAll("#ingestMode button").forEach(b => b.classList.toggle("active", b === btn));
+  document.querySelector('[data-for="url"]').style.display = ingestMode === "url" ? "" : "none";
+  document.querySelector('[data-for="file"]').style.display = ingestMode === "file" ? "" : "none";
+  document.querySelector('[data-for="text"]').style.display = ingestMode === "text" ? "" : "none";
+});
+
+const TERMINAL = new Set(["synced", "failed", "duplicate", "skipped", "unsupported"]);
+const badgeClass = (s) => s === "failed" ? "err" : (s === "synced" ? "ok" : (TERMINAL.has(s) ? "warn" : "info"));
+
+let items = [], selectedItem = null, pollTimer = null;
+
+$("#ingestForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    note: $("#f_note").value.trim() || null,
+    tags: $("#f_tags").value.split(/[,，]/).map(t => t.trim()).filter(Boolean),
+    process_now: true,
+  };
+  const domain = $("#f_domain").value;
+  if (domain) payload.tags.push("domain/" + domain);
+  if (ingestMode === "url") {
+    const url = $("#f_url").value.trim();
+    if (!url) return toast("请输入 URL");
+    payload.url = url;
+  } else if (ingestMode === "file") {
+    const file = $("#f_file").files[0];
+    if (!file) return toast("请选择文件");
+    payload.filename = file.name;
+    payload.content_base64 = await fileToBase64(file);
+  } else {
+    const text = $("#f_text").value.trim();
+    if (!text) return toast("请输入文本");
+    payload.text = text;
+  }
+  const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "处理中…";
+  try {
+    const path = ingestMode === "file" ? "/ingest/upload" : "/ingest";
+    const item = await api(path, { method: "POST", body: JSON.stringify(payload) });
+    toast(item.status === "failed" ? "处理失败：" + (item.error_message || "") : "已完成：" + item.status);
+    $("#f_url").value = ""; $("#f_file").value = ""; $("#f_text").value = "";
+    await loadItems(); selectItem(item.id);
+  } catch (err) { toast("提交失败：" + err.message, 5000); }
+  finally { btn.disabled = false; btn.textContent = "提交并处理"; }
+});
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("读取文件失败"));
+    reader.onload = () => resolve(String(reader.result || "").split(",", 2)[1] || "");
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadItems() {
+  const status = $("#statusFilter").value;
+  try { items = await api("/items?limit=100" + (status ? "&status=" + status : "")); }
+  catch (err) { toast("加载条目失败：" + err.message); return; }
+  const tb = $("#itemTable tbody"); tb.innerHTML = "";
+  $("#itemEmpty").style.display = items.length ? "none" : "";
+  for (const it of items) {
+    const tr = document.createElement("tr");
+    tr.className = "clickable" + (selectedItem === it.id ? " selected" : "");
+    tr.innerHTML = `
+      <td>${esc(it.title || it.original_url || (it.text ? it.text.slice(0, 40) + "…" : it.id))}<br>
+          <span class="muted" style="font-size:12px">${esc((it.original_url || "").slice(0, 60))}</span></td>
+      <td>${esc(it.platform || "-")}</td>
+      <td><span class="badge ${badgeClass(it.status)}">${esc(it.status)}</span></td>
+      <td class="muted" style="white-space:nowrap">${esc((it.updated_at || "").slice(5, 16).replace("T", " "))}</td>`;
+    tr.onclick = () => selectItem(it.id);
+    tb.appendChild(tr);
+  }
+  const active = items.some(it => !TERMINAL.has(it.status));
+  $("#pollHint").textContent = active ? "（有进行中的任务，自动刷新中）" : "";
+  if (active && !pollTimer) pollTimer = setInterval(loadItems, 3000);
+  if (!active && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+function selectItem(id) {
+  selectedItem = id;
+  const it = items.find(x => x.id === id);
+  document.querySelectorAll("#itemTable tbody tr").forEach((tr, i) =>
+    tr.classList.toggle("selected", items[i] && items[i].id === id));
+  if (!it) return;
+  const sourceSlug = it.source_page_path ? it.source_page_path.split("/").pop().replace(/\.md$/, "") : null;
+  $("#itemDetail").innerHTML = `
+    <h3 style="margin-top:0">${esc(it.title || "（未解析标题）")}</h3>
+    <dl class="kv">
+      <dt>状态</dt><dd><span class="badge ${badgeClass(it.status)}">${esc(it.status)}</span></dd>
+      <dt>平台</dt><dd>${esc(it.platform || "-")}</dd>
+      <dt>URL</dt><dd>${it.original_url ? `<a href="${esc(it.original_url)}" target="_blank" rel="noopener">${esc(it.original_url)}</a>` : "-"}</dd>
+      <dt>备注</dt><dd>${esc(it.note || "-")}</dd>
+      <dt>标签</dt><dd>${esc((it.tags || []).join(", ") || "-")}</dd>
+      <dt>Raw 包</dt><dd>${esc(it.raw_path || "-")}</dd>
+      <dt>Raw SHA256</dt><dd>${esc((it.raw_sha256 || "-").slice(0, 20))}${it.raw_sha256 ? "…" : ""}</dd>
+      <dt>Source 页</dt><dd>${esc(it.source_page_path || "-")}</dd>
+      <dt>Sync</dt><dd>${esc(it.sync_status || "-")}</dd>
+      <dt>错误类型</dt><dd>${esc(it.error_type || "-")}</dd>
+      <dt>错误信息</dt><dd style="color:${it.error_message ? "var(--err)" : "inherit"}">${esc(it.error_message || "-")}</dd>
+      <dt>可重试</dt><dd>${it.error_retryable === true ? "是" : it.error_retryable === false ? "否" : "-"}</dd>
+      <dt>ID</dt><dd class="muted">${esc(it.id)}</dd>
+    </dl>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      ${it.status === "failed" ? `<button class="ghost" onclick="retryItem('${esc(it.id)}')">重新处理</button>` : ""}
+      ${sourceSlug ? `<button class="ghost" onclick="openWikiPage('sources','${esc(sourceSlug)}')">查看 Source 页</button>` : ""}
+      ${sourceSlug ? `<button class="ghost" onclick="openCandidates('${esc(sourceSlug)}')">审阅候选</button>` : ""}
+      <button class="ghost" style="color:var(--err);border-color:var(--err)"
+        onclick="deleteItem('${esc(it.id)}')">删除记录</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:10px">删除只移除这条摄入记录；
+      已归档的 raw 包和 wiki 页面保持不动。</p>`;
+}
+
+async function retryItem(id) {
+  toast("重新处理中…");
+  try { await api(`/items/${id}/process`, { method: "POST" }); toast("处理完成"); }
+  catch (err) { toast("处理失败：" + err.message, 5000); }
+  await loadItems(); selectItem(id);
+}
+
+async function deleteItem(id) {
+  if (!confirm("删除这条摄入记录？raw 包与 wiki 页面不受影响。")) return;
+  try {
+    await api(`/items/${id}`, { method: "DELETE" });
+    toast("已删除记录");
+    selectedItem = null;
+    $("#itemDetail").innerHTML = '<div class="empty">选择左侧条目查看详情</div>';
+    await loadItems();
+  } catch (err) { toast("删除失败：" + err.message, 5000); }
+}
+$("#statusFilter").addEventListener("change", loadItems);
+
+/* ---------- markdown 渲染（轻量，先转义再变换） ---------- */
+function renderMd(src) {
+  const lines = String(src || "").split("\n");
+  let html = "", inCode = false, inList = false, inQuote = false;
+  const closeAll = () => {
+    if (inList) { html += "</ul>"; inList = false; }
+    if (inQuote) { html += "</blockquote>"; inQuote = false; }
+  };
+  const inline = (s) => esc(s)
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, (_, slug, label) =>
+      `<a href="#" data-wikilink="${esc(slug.trim())}">${esc(label.trim())}</a>`)
+    .replace(/\[\[([^\]]+)\]\]/g, (_, slug) =>
+      `<a href="#" data-wikilink="${esc(slug.trim())}">${esc(slug.trim())}</a>`)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[^"(>])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  for (const raw of lines) {
+    if (raw.startsWith("```")) {
+      closeAll();
+      html += inCode ? "</code></pre>" : "<pre><code>";
+      inCode = !inCode; continue;
+    }
+    if (inCode) { html += esc(raw) + "\n"; continue; }
+    const h = raw.match(/^(#{1,4})\s+(.*)$/);
+    if (h) { closeAll(); const n = h[1].length; html += `<h${n}>${inline(h[2])}</h${n}>`; continue; }
+    if (/^\s*[-*]\s+/.test(raw)) {
+      if (inQuote) { html += "</blockquote>"; inQuote = false; }
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${inline(raw.replace(/^\s*[-*]\s+/, ""))}</li>`; continue;
+    }
+    if (/^>\s?/.test(raw)) {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (!inQuote) { html += "<blockquote>"; inQuote = true; }
+      html += inline(raw.replace(/^>\s?/, "")) + "<br>"; continue;
+    }
+    if (/^(-{3,}|\*{3,})\s*$/.test(raw)) { closeAll(); html += "<hr>"; continue; }
+    closeAll();
+    if (raw.trim() === "") continue;
+    html += `<p>${inline(raw)}</p>`;
+  }
+  if (inCode) html += "</code></pre>";
+  closeAll();
+  return html;
+}
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest("a[data-wikilink]");
+  if (!a) return;
+  e.preventDefault();
+  const slug = a.dataset.wikilink;
+  for (const kind of ["sources", "concepts", "entities", "synthesis"]) {
+    try { await api(`/wiki/pages/${kind}/${encodeURIComponent(slug)}`); return openWikiPage(kind, slug); }
+    catch (err) { /* 试下一个分区 */ }
+  }
+  toast("未找到页面：" + slug);
+});
+
+/* ---------- Wiki ---------- */
+let wikiPages = [], wikiActiveSlug = null;
+async function loadWiki() {
+  const sel = $("#wikiKind").value;
+  $("#wikiList").innerHTML = ""; $("#wikiEmpty").style.display = "none";
+  if (sel.startsWith("meta:")) {
+    const name = sel.slice(5);
+    try {
+      const page = await api("/wiki/meta/" + name);
+      $("#wikiViewer").innerHTML = page.missing
+        ? '<div class="empty">该页面尚未生成</div>'
+        : `<article class="md">${renderMd(page.body)}</article>`;
+    } catch (err) { toast("加载失败：" + err.message); }
+    return;
+  }
+  try {
+    const data = await api("/wiki/pages?kind=" + sel);
+    wikiPages = data.pages;
+  } catch (err) { toast("加载失败：" + err.message); return; }
+  $("#wikiEmpty").style.display = wikiPages.length ? "none" : "";
+  const box = $("#wikiList");
+  for (const p of wikiPages) {
+    const b = document.createElement("button");
+    b.dataset.slug = p.slug;
+    b.innerHTML = `${esc(p.title)}<br><span class="sub">${esc(p.slug)}
+      ${p.digest_status ? " · digest:" + esc(p.digest_status) : ""}
+      ${p.candidate_count ? " · 候选 " + p.candidate_count : ""}</span>`;
+    b.onclick = () => openWikiPage(sel, p.slug);
+    box.appendChild(b);
+  }
+}
+async function openWikiPage(kind, slug) {
+  document.querySelector('#tabs button[data-view="wiki"]').click();
+  if ($("#wikiKind").value !== kind) { $("#wikiKind").value = kind; await loadWiki(); }
+  wikiActiveSlug = slug;
+  document.querySelectorAll("#wikiList button").forEach(b =>
+    b.classList.toggle("active", b.dataset.slug === slug));
+  try {
+    const page = await api(`/wiki/pages/${kind}/${encodeURIComponent(slug)}`);
+    const fmKeys = ["platform","source_url","author","published_at","collected_at","confidence",
+      "parsing_status","digest_status","digest_model","digest_warnings","sync_status","source_type","generated_by","tags"];
+    const fm = page.frontmatter || {};
+    const rows = fmKeys.filter(k => fm[k] != null && String(fm[k]) !== "")
+      .map(k => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(fm[k]) ? fm[k].join("; ") : fm[k])}</dd>`).join("");
+    const digestBar = kind !== "sources" ? "" : `
+      <div class="toolbar" style="margin:0 0 10px">
+        <span class="badge ${fm.digest_status === "success" ? "ok" : fm.digest_status ? "warn" : "err"}">
+          digest: ${esc(fm.digest_status || "未运行")}</span>
+        ${(fm.digest_warnings || []).length ? `<span class="muted" style="font-size:12px">${esc(fm.digest_warnings.join("; "))}</span>` : ""}
+        <span class="spacer"></span>
+        <button class="ghost" onclick="rerunDigest('${esc(slug)}')">重跑 digest</button>
+      </div>`;
+    $("#wikiViewer").innerHTML = `
+      <h2 style="margin-top:0">${esc(page.title)}</h2>
+      ${digestBar}
+      <details class="fm"><summary class="muted">页面元数据</summary>
+        <dl class="kv" style="margin-top:8px">${rows}</dl></details>
+      <article class="md">${renderMd(page.body)}</article>`;
+  } catch (err) { toast("加载页面失败：" + err.message); }
+}
+$("#wikiKind").addEventListener("change", loadWiki);
+
+/* ---------- 候选审阅 ---------- */
+let candSlug = null;
+async function loadCandidateSources() {
+  let data;
+  try { data = await api("/wiki/pages?kind=sources"); }
+  catch (err) { return toast("加载失败：" + err.message); }
+  const sel = $("#candSource");
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— 选择 source 页面 —</option>';
+  for (const p of data.pages) {
+    const opt = document.createElement("option");
+    opt.value = p.slug;
+    opt.textContent = `${p.title}${p.candidate_count ? `（候选 ${p.candidate_count}）` : "（无候选）"}`;
+    sel.appendChild(opt);
+  }
+  if (prev) sel.value = prev;
+}
+async function loadCandidateSource() {
+  candSlug = $("#candSource").value || null;
+  $("#planPanel").style.display = "none";
+  $("#planBtn").disabled = $("#applyBtn").disabled = !candSlug;
+  if (!candSlug) { $("#candPanel").innerHTML = '<div class="empty">选择一个 source 页面查看 digest 候选</div>'; return; }
+  try {
+    const page = await api(`/wiki/pages/sources/${encodeURIComponent(candSlug)}`);
+    const fm = page.frontmatter || {};
+    const cands = fm.digest_candidates || [];
+    if (!cands.length) {
+      const status = fm.digest_status || "未运行";
+      const warns = (fm.digest_warnings || []).join("；");
+      $("#candPanel").innerHTML = `<div class="empty">
+        该页面没有 digest 候选。digest 状态：<span class="badge ${status === "success" ? "ok" : "warn"}">${esc(status)}</span>
+        ${warns ? `<br><span style="font-size:12px">原因：${esc(warns)}</span>` : ""}
+        <br><br><button class="ghost" onclick="rerunDigest('${esc(candSlug)}', true)">对该页重跑 digest</button>
+      </div>`;
+      return;
+    }
+    $("#candPanel").innerHTML = `<table><thead><tr>
+      <th>ID</th><th>类型</th><th>名称</th><th>置信</th><th>建议动作</th><th>说明</th><th>证据</th>
+      </tr></thead><tbody>` + cands.map(c => `<tr>
+        <td class="muted">${esc(c.id)}</td>
+        <td>${esc(c.kind)}</td>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td><span class="badge ${c.confidence === "high" ? "ok" : c.confidence === "medium" ? "warn" : "info"}">${esc(c.confidence)}</span></td>
+        <td>${esc(c.proposed_action || "-")}</td>
+        <td>${esc(c.description || "-")}</td>
+        <td class="muted">${esc((c.evidence || []).join(", "))}</td>
+      </tr>`).join("") + "</tbody></table>";
+  } catch (err) { toast("加载候选失败：" + err.message); }
+}
+function openCandidates(slug) {
+  document.querySelector('#tabs button[data-view="candidates"]').click();
+  loadCandidateSources().then(() => { $("#candSource").value = slug; loadCandidateSource(); });
+}
+function renderPlan(plan, extra) {
+  const rows = plan.actions.map(a => `<tr>
+    <td>${esc(a.kind)}</td><td><strong>${esc(a.candidate_name)}</strong></td>
+    <td>${esc(a.action)}${a.target_slug ? " → " + esc(a.target_slug) : ""}</td>
+    <td>${a.requires_confirmation ? '<span class="badge warn">需人工确认</span>' : '<span class="badge ok">安全</span>'}</td>
+    <td class="muted">${esc(a.reason)}</td></tr>`).join("");
+  $("#planPanel").style.display = "";
+  $("#planPanel").innerHTML = `<strong>计划（dry-run）</strong>
+    <table style="margin-top:10px"><thead><tr>
+      <th>类型</th><th>候选</th><th>动作</th><th>安全性</th><th>原因</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="5" class="muted">无动作</td></tr>'}</tbody></table>${extra || ""}`;
+}
+async function runPlan() {
+  if (!candSlug) return;
+  $("#planBtn").disabled = true;
+  try {
+    const res = await api("/wiki/candidates/plan", { method: "POST",
+      body: JSON.stringify({ source_slug: candSlug }) });
+    renderPlan(res.plan, `<p class="muted" style="font-size:12px">计划已保存：${esc(res.output)}</p>`);
+  } catch (err) { toast("生成计划失败：" + err.message, 5000); }
+  finally { $("#planBtn").disabled = false; }
+}
+async function runApply() {
+  if (!candSlug) return;
+  if (!confirm("只会创建「安全」的低置信草稿页；合并/重命名/置信提升不会执行。继续？")) return;
+  $("#applyBtn").disabled = true;
+  try {
+    const res = await api("/wiki/candidates/apply-safe-creates", { method: "POST",
+      body: JSON.stringify({ source_slug: candSlug }) });
+    const created = res.created.length
+      ? "<ul>" + res.created.map(p => `<li>${esc(p)}</li>`).join("") + "</ul>"
+      : '<p class="muted">没有可安全创建的页面（可能已存在或均需人工确认）。</p>';
+    renderPlan(res.plan, `<p><strong>已创建 ${res.created.length} 个草稿页：</strong></p>${created}`);
+    toast(`安全创建完成：新建 ${res.created.length}，跳过 ${res.skipped.length}`);
+  } catch (err) { toast("应用失败：" + err.message, 6000); }
+  finally { $("#applyBtn").disabled = false; }
+}
+$("#candSource").addEventListener("change", loadCandidateSource);
+
+/* ---------- 合并草稿 (P-D3.3) ---------- */
+async function loadDraftSources() {
+  let data;
+  try { data = await api("/wiki/pages?kind=sources"); }
+  catch (err) { return toast("加载失败：" + err.message); }
+  const sel = $("#draftSource"); const prev = sel.value;
+  sel.innerHTML = '<option value="">— 选择 source 页面 —</option>';
+  for (const p of data.pages) {
+    const opt = document.createElement("option");
+    opt.value = p.slug;
+    opt.textContent = `${p.title}${p.candidate_count ? `（候选 ${p.candidate_count}）` : ""}`;
+    sel.appendChild(opt);
+  }
+  if (prev) sel.value = prev;
+}
+async function generateDrafts() {
+  const slug = $("#draftSource").value;
+  if (!slug) return toast("先选择一个 source");
+  const btn = $("#genDraftBtn"); btn.disabled = true;
+  toast("生成合并草稿中（每个匹配页一次小调用）…", 10000);
+  try {
+    const res = await api("/wiki/merge-drafts/generate", { method: "POST",
+      body: JSON.stringify({ source_slug: slug }) });
+    toast(`已生成 ${res.drafts.length} 份草稿，跳过 ${res.skipped.length}`);
+    await loadMergeDrafts();
+  } catch (err) { toast("生成失败：" + err.message, 6000); }
+  finally { btn.disabled = false; }
+}
+async function loadMergeDrafts() {
+  let data;
+  try { data = await api("/wiki/merge-drafts"); }
+  catch (err) { return toast("加载草稿失败：" + err.message); }
+  const box = $("#draftList"); box.innerHTML = "";
+  $("#draftEmpty").style.display = data.drafts.length ? "none" : "";
+  for (const d of data.drafts) {
+    const el = document.createElement("div");
+    el.className = "panel"; el.style.marginBottom = "12px";
+    el.innerHTML = `
+      <div class="toolbar" style="margin-bottom:8px">
+        <strong>[[${esc(d.target_slug)}]]</strong>
+        <span class="muted" style="font-size:12px">← ${esc(d.source_slug)} · ${esc(d.model || "")}</span>
+        <span class="spacer"></span>
+        <button class="ghost" onclick="resolveDraft('${esc(d.id)}', false)">拒绝</button>
+        <button class="primary" style="margin:0" onclick="resolveDraft('${esc(d.id)}', true)">批准落盘</button>
+      </div>
+      <div class="split">
+        <div><label>当前 Definition</label>
+          <blockquote style="border-left:3px solid var(--err);margin:4px 0;padding:4px 12px;white-space:pre-wrap">${esc(d.old_definition || "（空/占位）")}</blockquote></div>
+        <div><label>草稿 Definition</label>
+          <blockquote style="border-left:3px solid var(--ok);margin:4px 0;padding:4px 12px;white-space:pre-wrap">${esc(d.new_definition)}</blockquote></div>
+      </div>
+      ${(d.contradictions || []).length ? `<label>矛盾标注（批准后写入页面 + QUESTIONS.md）</label>
+        <ul>${d.contradictions.map(c => `<li style="color:var(--warn)">${esc(c)}</li>`).join("")}</ul>` : ""}
+      ${(d.see_also || []).length ? `<span class="muted" style="font-size:12px">see also: ${esc(d.see_also.join(", "))}</span>` : ""}`;
+    box.appendChild(el);
+  }
+}
+async function resolveDraft(id, approve) {
+  if (approve && !confirm("批准后将改写该页 Definition 并落盘矛盾标注。继续？")) return;
+  try {
+    const res = await api("/wiki/merge-drafts/resolve", { method: "POST",
+      body: JSON.stringify({ draft_id: id, approve }) });
+    toast(approve ? `已落盘${res.questions_added ? `，${res.questions_added} 条矛盾进入 QUESTIONS` : ""}` : "已拒绝");
+    await loadMergeDrafts();
+  } catch (err) { toast("操作失败：" + err.message, 6000); }
+}
+
+/* ---------- digest 重跑 ---------- */
+async function rerunDigest(slug, fromCandidates = false) {
+  toast("digest 运行中，请稍候…", 8000);
+  try {
+    const res = await api("/wiki/digest/rerun", { method: "POST",
+      body: JSON.stringify({ source_slug: slug, force: true }) });
+    const warn = (res.warnings || []).join("；");
+    toast(`digest ${res.status}${res.model ? "（" + res.model + "）" : ""}${warn ? "：" + warn : ""}`, 6000);
+    G.loaded = false; // 图谱需要重新加载
+    if (fromCandidates) { await loadCandidateSources(); $("#candSource").value = slug; await loadCandidateSource(); }
+    else if (wikiActiveSlug === slug) await openWikiPage("sources", slug);
+  } catch (err) { toast("digest 失败：" + err.message, 6000); }
+}
+async function rerunMissing() {
+  if (!confirm("对所有 digest 未成功的 source 页批量重跑？页面较多时耗时较长。")) return;
+  toast("批量 digest 运行中…", 15000);
+  try {
+    const res = await api("/wiki/digest/rerun-missing", { method: "POST" });
+    const ok = res.results.filter(r => r.status === "success").length;
+    toast(`批量完成：${res.processed} 页，成功 ${ok}，其余状态见各页详情`, 8000);
+    G.loaded = false;
+    await loadCandidateSources();
+    if (candSlug) await loadCandidateSource();
+  } catch (err) { toast("批量 digest 失败：" + err.message, 8000); }
+}
+
+/* ---------- 图谱：零依赖力导向布局 ---------- */
+const G = {
+  nodes: [], edges: [], byId: new Map(),
+  alpha: 0, scale: 1, ox: 0, oy: 0,
+  drag: null, panFrom: null, hover: null, raf: null, loaded: false,
+  kinds: new Set(["sources", "chapter", "concepts", "entities", "synthesis", "ghost"]),
+  query: "",
+};
+const KIND_COLOR = () => {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n, fb) => (css.getPropertyValue(n) || fb).trim() || fb;
+  return {
+    sources: v("--accent", "#2563eb"), chapter: v("--muted", "#68737e"),
+    concepts: v("--ok", "#16803c"),
+    entities: v("--warn", "#b45309"), synthesis: "#a78bfa", ghost: v("--muted", "#68737e"),
+  };
+};
+const gCanvas = () => $("#graphCanvas");
+
+async function loadGraph(force = false) {
+  if (G.loaded && !force) { graphResize(); graphKick(); return; }
+  let data;
+  try { data = await api("/wiki/graph"); }
+  catch (err) { return toast("加载图谱失败：" + err.message); }
+  const W = gCanvas().clientWidth || 900, H = gCanvas().clientHeight || 560;
+  const old = new Map(G.nodes.map(n => [n.id, n]));
+  G.nodes = data.nodes.map((n, i) => {
+    const prev = old.get(n.id);
+    const angle = (i / Math.max(1, data.nodes.length)) * Math.PI * 2;
+    const ring = 120 + (i % 5) * 40;
+    return Object.assign({}, n, {
+      x: prev ? prev.x : W / 2 + ring * Math.cos(angle),
+      y: prev ? prev.y : H / 2 + ring * Math.sin(angle),
+      vx: 0, vy: 0, deg: 0, pinned: prev ? prev.pinned : false,
+    });
+  });
+  G.byId = new Map(G.nodes.map(n => [n.id, n]));
+  G.edges = data.edges.filter(e => G.byId.has(e.source) && G.byId.has(e.target));
+  for (const e of G.edges) { G.byId.get(e.source).deg++; G.byId.get(e.target).deg++; }
+  G.loaded = true;
+  $("#graphEmpty").style.display = G.nodes.length ? "none" : "";
+  graphResize(); graphKick(1);
+}
+function graphVisible(n) {
+  if (!G.kinds.has(n.kind)) return false;
+  return true;
+}
+function graphMatch(n) {
+  return G.query && (n.title.toLowerCase().includes(G.query) || n.slug.toLowerCase().includes(G.query));
+}
+function graphKick(alpha = 0.6) {
+  G.alpha = Math.max(G.alpha, alpha);
+  if (!G.raf) graphTick();
+}
+function graphRelayout() {
+  const W = gCanvas().clientWidth, H = gCanvas().clientHeight;
+  G.nodes.forEach((n, i) => {
+    const a = (i / Math.max(1, G.nodes.length)) * Math.PI * 2;
+    n.x = W / 2 + (100 + (i % 7) * 36) * Math.cos(a);
+    n.y = H / 2 + (100 + (i % 7) * 36) * Math.sin(a);
+    n.vx = n.vy = 0; n.pinned = false;
+  });
+  G.scale = 1; G.ox = 0; G.oy = 0; graphKick(1);
+}
+function graphTick() {
+  G.raf = requestAnimationFrame(graphTick);
+  const visible = G.nodes.filter(graphVisible);
+  if (G.alpha > 0.02 && visible.length) {
+    const W = gCanvas().clientWidth, H = gCanvas().clientHeight;
+    const cx = W / 2, cy = H / 2, a = G.alpha;
+    for (let i = 0; i < visible.length; i++) {
+      const n1 = visible[i];
+      for (let j = i + 1; j < visible.length; j++) {
+        const n2 = visible[j];
+        let dx = n1.x - n2.x, dy = n1.y - n2.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
+        if (d2 > 90000) continue;
+        const f = 1500 / d2 * a;
+        const d = Math.sqrt(d2);
+        dx /= d; dy /= d;
+        if (!n1.pinned) { n1.vx += dx * f; n1.vy += dy * f; }
+        if (!n2.pinned) { n2.vx -= dx * f; n2.vy -= dy * f; }
+      }
+      if (!n1.pinned) { n1.vx += (cx - n1.x) * 0.012 * a; n1.vy += (cy - n1.y) * 0.012 * a; }
+    }
+    for (const e of G.edges) {
+      const s = G.byId.get(e.source), t = G.byId.get(e.target);
+      if (!graphVisible(s) || !graphVisible(t)) continue;
+      const dx = t.x - s.x, dy = t.y - s.y;
+      const d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+      const f = (d - 95) * 0.045 * a;
+      const ux = dx / d, uy = dy / d;
+      if (!s.pinned) { s.vx += ux * f; s.vy += uy * f; }
+      if (!t.pinned) { t.vx -= ux * f; t.vy -= uy * f; }
+    }
+    for (const n of visible) {
+      if (n.pinned) continue;
+      n.vx *= 0.82; n.vy *= 0.82; n.x += n.vx; n.y += n.vy;
+    }
+    G.alpha *= 0.985;
+  }
+  graphDraw();
+  const graphActive = document.querySelector("#view-graph").classList.contains("active");
+  if ((G.alpha <= 0.02 && !G.drag) || !graphActive) { cancelAnimationFrame(G.raf); G.raf = null; graphDraw(); }
+}
+function graphDraw() {
+  const canvas = gCanvas(), ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr * G.scale, 0, 0, dpr * G.scale, dpr * G.ox, dpr * G.oy);
+  const colors = KIND_COLOR();
+  const css = getComputedStyle(document.documentElement);
+  const lineColor = (css.getPropertyValue("--line") || "#d5dae0").trim();
+  const textColor = (css.getPropertyValue("--text") || "#1c2126").trim();
+  const searching = !!G.query;
+  ctx.lineWidth = 1 / G.scale;
+  for (const e of G.edges) {
+    const s = G.byId.get(e.source), t = G.byId.get(e.target);
+    if (!graphVisible(s) || !graphVisible(t)) continue;
+    const hot = G.hover && (e.source === G.hover.id || e.target === G.hover.id);
+    ctx.strokeStyle = hot ? colors[s.kind] : lineColor;
+    ctx.globalAlpha = searching && !(graphMatch(s) || graphMatch(t)) ? 0.15 : (hot ? 0.9 : 0.55);
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+  }
+  for (const n of G.nodes) {
+    if (!graphVisible(n)) continue;
+    const r = Math.min(16, 5 + Math.sqrt(n.deg) * 2.2);
+    const dim = searching && !graphMatch(n);
+    ctx.globalAlpha = dim ? 0.18 : 1;
+    if (n.kind === "chapter") {
+      const s = Math.max(5, r * 0.85);
+      ctx.fillStyle = colors.chapter;
+      ctx.fillRect(n.x - s, n.y - s, s * 2, s * 2);
+      if (n === G.hover || (searching && graphMatch(n))) {
+        ctx.strokeStyle = textColor; ctx.lineWidth = 2 / G.scale;
+        ctx.strokeRect(n.x - s, n.y - s, s * 2, s * 2);
+      }
+    } else {
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (n.ghost) {
+        ctx.setLineDash([4 / G.scale, 3 / G.scale]);
+        ctx.strokeStyle = colors.ghost; ctx.lineWidth = 1.5 / G.scale; ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = colors[n.kind] || colors.ghost; ctx.fill();
+        if (n === G.hover || (searching && graphMatch(n))) {
+          ctx.strokeStyle = textColor; ctx.lineWidth = 2 / G.scale; ctx.stroke();
+        }
+      }
+    }
+    if ((G.scale > 0.75 && (n.deg >= 3 || G.nodes.length < 40)) || n === G.hover || (searching && graphMatch(n))) {
+      ctx.globalAlpha = dim ? 0.3 : 0.95;
+      ctx.fillStyle = textColor;
+      ctx.font = `${11 / G.scale}px sans-serif`;
+      ctx.textAlign = "center";
+      const label = n.title.length > 18 ? n.title.slice(0, 17) + "…" : n.title;
+      ctx.fillText(label, n.x, n.y + r + 12 / G.scale);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function graphResize() {
+  const canvas = gCanvas(), dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  graphDraw();
+}
+function graphPos(ev) {
+  const rect = gCanvas().getBoundingClientRect();
+  return { x: (ev.clientX - rect.left - G.ox) / G.scale, y: (ev.clientY - rect.top - G.oy) / G.scale };
+}
+function graphNodeAt(p) {
+  for (let i = G.nodes.length - 1; i >= 0; i--) {
+    const n = G.nodes[i];
+    if (!graphVisible(n)) continue;
+    const r = Math.min(16, 5 + Math.sqrt(n.deg) * 2.2) + 3;
+    const dx = n.x - p.x, dy = n.y - p.y;
+    if (dx * dx + dy * dy <= r * r) return n;
+  }
+  return null;
+}
+(() => {
+  const canvas = gCanvas(), tip = $("#graphTip");
+  canvas.addEventListener("pointerdown", (ev) => {
+    canvas.setPointerCapture(ev.pointerId);
+    const p = graphPos(ev), n = graphNodeAt(p);
+    if (n) { G.drag = { node: n, moved: 0 }; n.pinned = true; graphKick(0.3); }
+    else G.panFrom = { x: ev.clientX - G.ox * 1, y: ev.clientY - G.oy };
+    canvas.classList.add("dragging");
+  });
+  canvas.addEventListener("pointermove", (ev) => {
+    const p = graphPos(ev);
+    if (G.drag) {
+      const n = G.drag.node;
+      G.drag.moved += Math.abs(p.x - n.x) + Math.abs(p.y - n.y);
+      n.x = p.x; n.y = p.y; n.vx = n.vy = 0; graphKick(0.25);
+      return;
+    }
+    if (G.panFrom) {
+      G.ox = ev.clientX - G.panFrom.x; G.oy = ev.clientY - G.panFrom.y; graphDraw();
+      return;
+    }
+    const n = graphNodeAt(p);
+    if (n !== G.hover) { G.hover = n; graphDraw(); }
+    canvas.style.cursor = n ? "pointer" : "grab";
+    if (n) {
+      const rect = canvas.getBoundingClientRect();
+      tip.textContent = `${n.title}（${n.ghost ? "候选未创建" : n.kind}）`;
+      tip.style.left = (ev.clientX - rect.left + 14) + "px";
+      tip.style.top = (ev.clientY - rect.top - 10) + "px";
+      tip.style.opacity = "1";
+    } else tip.style.opacity = "0";
+  });
+  canvas.addEventListener("pointerup", (ev) => {
+    canvas.classList.remove("dragging");
+    if (G.drag) {
+      const { node, moved } = G.drag;
+      G.drag = null;
+      if (moved < 5) {
+        node.pinned = false;
+        if (node.ghost) toast("该候选还未创建页面：在「候选审阅」执行 safe-create 后即可打开");
+        else if (node.kind === "chapter") openWikiPage("sources", node.slug.split("#")[0]);
+        else openWikiPage(node.kind, node.slug);
+      }
+      graphKick(0.3);
+    }
+    G.panFrom = null;
+  });
+  canvas.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+    const factor = ev.deltaY < 0 ? 1.12 : 0.9;
+    const next = Math.min(4, Math.max(0.25, G.scale * factor));
+    G.ox = mx - (mx - G.ox) * (next / G.scale);
+    G.oy = my - (my - G.oy) * (next / G.scale);
+    G.scale = next; graphDraw();
+  }, { passive: false });
+  window.addEventListener("resize", () => {
+    if (document.querySelector("#view-graph").classList.contains("active")) graphResize();
+  });
+  document.querySelectorAll('#view-graph input[data-kind]').forEach(cb =>
+    cb.addEventListener("change", () => {
+      cb.checked ? G.kinds.add(cb.dataset.kind) : G.kinds.delete(cb.dataset.kind);
+      graphKick(0.5);
+    }));
+  $("#graphSearch").addEventListener("input", (ev) => {
+    G.query = ev.target.value.trim().toLowerCase(); graphKick(0.1);
+  });
+})();
+
+/* ---------- 启动 ---------- */
+async function loadDomains() {
+  try {
+    const data = await api("/wiki/domains");
+    const sel = $("#f_domain");
+    for (const d of data.domains) {
+      const opt = document.createElement("option");
+      opt.value = d.name;
+      opt.textContent = `${d.name} — ${d.description}`;
+      sel.appendChild(opt);
+    }
+  } catch (err) { /* 域层未启用时下拉保持"自动归域" */ }
+}
+loadDomains();
+loadItems();
+</script>
+</body>
+</html>

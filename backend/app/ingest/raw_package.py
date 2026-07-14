@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from app.core.config import settings
@@ -6,6 +7,9 @@ from app.models.item import Item, Platform
 from app.models.parsed import ParsedItem
 from app.utils.hash import sha256_dir
 from app.utils.slug import make_slug
+
+logger = logging.getLogger(__name__)
+
 
 class RawPackage:
     def __init__(self, path: Path):
@@ -112,4 +116,6 @@ class RawPackageManager:
                 error_details=details or None,
             )
         except Exception:
-            pass
+            # failure.json was already written above; a broken metadata.json
+            # must not mask the original ingest error.
+            logger.exception("could not record failure in metadata.json under %s", pkg.path)

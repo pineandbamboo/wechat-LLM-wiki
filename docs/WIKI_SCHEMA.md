@@ -15,6 +15,8 @@
   "tags": ["string"],
   "raw_path": "string|null",
   "source_page_path": "string|null",
+  "sync_status": "string|null",
+  "sync_detail": {},
   "weknora_knowledge_id": "string|null",
   "error_message": "string|null",
   "retry_count": 0,
@@ -76,6 +78,8 @@ raw_sha256: ""
 content_sha256: ""
 processed: true
 parsing_status: success
+sync_status: pending
+sync_targets: []
 weknora_sync_status: pending
 weknora_knowledge_id: null
 confidence: low
@@ -88,9 +92,15 @@ digest_content_sha256: null
 digest_generated_at: null
 digest_warnings: []
 digest_candidates: []
+questions_checked_at: null
+question_matches: []
 ai_enrichment: {}
 ---
 ```
+
+`weknora_sync_status` / `weknora_knowledge_id` remain for compatibility during
+the sync MVP. New code should treat `sync_status`, `sync_targets`, and
+`knowledge-base/wiki/.sync/<slug>.json` as the generic publish-layer contract.
 
 ## 3.1 DigestCandidate
 
@@ -150,6 +160,28 @@ Rules:
 
 Actions that merge, rename, deduplicate, or promote confidence must set
 `requires_confirmation: true`.
+
+## 3.3 QuestionMatch
+
+Question matches are deterministic candidate links between a source page and
+open questions in `wiki/QUESTIONS.md`. They are not answers and do not resolve
+questions automatically.
+
+```json
+{
+  "id": "question-slug",
+  "question": "string",
+  "matched_terms": ["string"],
+  "score": 2,
+  "status": "candidate"
+}
+```
+
+Rules:
+
+- Matches are keyword candidates only.
+- Source pages record `questions_checked_at` even when no questions match.
+- Resolved-question movement still requires explicit review.
 
 ## 4. ConceptPage frontmatter
 

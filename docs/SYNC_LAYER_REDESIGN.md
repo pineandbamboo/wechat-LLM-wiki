@@ -1,12 +1,12 @@
 # Sync Layer Redesign — Pluggable Multi-Sink Publishing
 
-Status: **Design only. Not implemented.** 本文档供后续 agent 接手实现。
-Last updated: 2026-06-26
+Status: **P-Sync.1 MVP partially implemented.** 默认本地-only，WeKnora 作为可选 sink。
+Last updated: 2026-07-03
 Owner of design: architecture refactor (claude/modular-sync-layer-design)
 
 ## 0. 这份文档解决什么问题
 
-当前同步层只支持 WeKnora，而且是**硬编码耦合**进 ingest 主流程的。本文档把"同步"从"调用 WeKnora"升级为"把一篇编译好的 source page 发布到任意多个下游目标（sink）"，使得：
+早期同步层只支持 WeKnora，而且是**硬编码耦合**进 ingest 主流程的。本文档把"同步"从"调用 WeKnora"升级为"把一篇编译好的 source page 发布到任意多个下游目标（sink）"，使得：
 
 - WeKnora 只是众多 sink 之一，而不是唯一目标。
 - 可以同时发布到多个目标（例如 WeKnora + 飞书多维表格 + Obsidian vault）。
@@ -18,6 +18,8 @@ Owner of design: architecture refactor (claude/modular-sync-layer-design)
 ## 1. 现状（重构前）
 
 ### 1.1 调用链
+
+> Historical state before P-Sync.1 MVP.
 
 ```text
 processor.IngestProcessor
@@ -83,7 +85,7 @@ backend/app/sync/
     # dify.py / ragflow.py / qdrant.py … 后续按需
 ```
 
-迁移说明：现有 `app/wiki/weknora_sync.py` 与 `app/clients/weknora.py` 的逻辑合并进 `app/sync/sinks/weknora.py`，旧文件删除或留薄壳转发（一期建议直接迁移并更新 import）。
+迁移说明：P-Sync.1 MVP 已新增 `app/sync/sinks/weknora.py` 作为可选 sink；旧 `app/wiki/weknora_sync.py` 与 `app/clients/weknora.py` 暂时保留兼容，后续迁移可继续收敛。
 
 ## 3. 接口契约（实现者按此写）
 
@@ -271,7 +273,7 @@ OBSIDIAN_VAULT_DIR=
 
 ## 8. 实施顺序（建议拆成独立 PR）
 
-1. **P-Sync.1 接口与迁移**：建 `app/sync/`，定义 base/dispatcher/registry/state，把 WeKnora 平迁为第一个 sink；processor 接 dispatcher；items 表与 frontmatter 去 WeKnora 化；migration 脚本。**验收：现有 pytest 全绿，WeKnora 行为与重构前一致。**
+1. **P-Sync.1 接口与迁移**：MVP 已建 `app/sync/`，定义 base/dispatcher/registry/state，并把 WeKnora 降级为 `SYNC_SINKS=weknora` 才启用的可选 sink；processor 已接 dispatcher；items/source page 已新增通用 `sync_status` / `sync_targets`，legacy `weknora_*` 暂保留兼容。剩余：旧字段完全迁移、SQLite 旧库 migration 测试、更多 sink。
 2. **P-Sync.2 飞书 sink**：实现 `feishu_bitable`，含 token 缓存、upsert 幂等、字段映射；新增 opt-in 集成测试（默认 skip，靠环境变量触发，参考现有 WeChat live test 模式）。
 3. **P-Sync.3 重试与 resync**：`scripts/resync.py` + sink 级失败重投。
 4. **P-Sync.4（可选）** obsidian_vault sink：frontmatter tags、按 platform/concept 分类目录、concept `[[双链]]`（对齐社区 Hermes/Obsidian 工作流）。
@@ -284,9 +286,9 @@ OBSIDIAN_VAULT_DIR=
 
 ## 10. 给接手 agent 的检查清单
 
-- [ ] 读 `README.md` 设计原则、`docs/ARCHITECTURE.md` 的 "Sync / Publish Layer" 一节、本文件。
-- [ ] 先做 P-Sync.1，保证 `pytest` 与重构前等价（WeKnora 单 sink 行为不变）。
-- [ ] 确认外部引擎 ID 只出现在 `.sync/<slug>.json`，frontmatter 只有 `sync_status` / `sync_targets`。
+- [x] 读 `README.md` 设计原则、`docs/ARCHITECTURE.md` 的 "Sync / Publish Layer" 一节、本文件。
+- [x] 先做 P-Sync.1 MVP，默认不触碰外部 WeKnora，保证本地 Raw/Wiki 流程可独立完成。
+- [x] 确认新 dispatcher 的外部引擎 ID 只出现在 `.sync/<slug>.json`，frontmatter 使用 `sync_status` / `sync_targets`；legacy `weknora_*` 字段暂保留兼容。
 - [ ] 新增 sink 时：只新增 `sinks/<name>.py` + config + registry 注册 + opt-in 测试，**不得**改 processor/状态机。
 - [ ] 所有 sink 失败必须可重试且幂等，单 sink 失败不拖垮整条 ingest，本地 Wiki 永不回滚。
 

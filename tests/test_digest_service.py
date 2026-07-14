@@ -170,8 +170,8 @@ async def test_digest_service_writes_frontmatter_and_sections(tmp_path):
     assert fm["digest_warnings"] == []
     assert "Digest summary." in body
     assert "- Digest point. (evidence: E1)" in body
-    assert "- Digest Core (candidate, confidence: low) - The digest stage. (evidence: E1)" in body
-    assert "- DeepSeek (candidate, confidence: low) - The configured provider. (evidence: E1)" in body
+    assert "- [[digest-core|Digest Core]] (candidate, confidence: low) - The digest stage. (evidence: E1)" in body
+    assert "- [[deepseek|DeepSeek]] (candidate, confidence: low) - The configured provider. (evidence: E1)" in body
     assert "## Evidence" in body
     assert "- E1 [Extracted Content] Digest evidence paragraph." in body
     assert "## Confidence Notes" in body
@@ -234,6 +234,7 @@ async def test_digest_service_writes_structured_candidates_to_frontmatter(tmp_pa
             "model": "deepseek-v4-pro",
             "content_sha256": fm["digest_content_sha256"],
             "external_fact_support": True,
+            "group": None,
         },
         {
             "id": "digest-target:E1",
@@ -249,6 +250,7 @@ async def test_digest_service_writes_structured_candidates_to_frontmatter(tmp_pa
             "model": "deepseek-v4-pro",
             "content_sha256": fm["digest_content_sha256"],
             "external_fact_support": True,
+            "group": None,
         },
     ]
     assert fm["ai_enrichment"]["digest"]["candidate_count"] == 2

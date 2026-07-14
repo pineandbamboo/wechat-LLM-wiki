@@ -86,10 +86,15 @@ class OpenAICompatibleDigestProvider:
         """One model call. Returns a result on success, a warning string on
         any retryable failure (transport error, truncated/invalid JSON,
         empty content, schema mismatch)."""
+        system = _system_prompt()
+        if digest_input.skill_text:
+            # user-maintained behavior rules (granularity gate, naming,
+            # counterexamples); the JSON contract above stays code-owned
+            system += "\n\n# Wiki skill rules (user-maintained)\n" + digest_input.skill_text
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": _system_prompt()},
+                {"role": "system", "content": system},
                 {"role": "user", "content": _user_prompt(digest_input)},
             ],
             "response_format": {"type": "json_object"},

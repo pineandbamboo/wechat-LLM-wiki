@@ -62,7 +62,7 @@ class FakeLinker:
     async def classify_domains(self, items, domains=None):
         return {item["id"]: self.classifications[item["id"]] for item in items if item["id"] in self.classifications}
 
-    async def link(self, mentions, namespace, *, cross_domain=None, classify_domain=False):
+    async def link(self, mentions, namespace, *, cross_domain=None, classify_domain=False, skill_text=None):
         self.link_calls += 1
         return self.link_result
 

@@ -44,13 +44,14 @@ class FakeLinker:
     def configured(self) -> bool:
         return True
 
-    async def link(self, mentions, namespace, *, cross_domain=None, classify_domain=False):
+    async def link(self, mentions, namespace, *, cross_domain=None, classify_domain=False, skill_text=None):
         self.calls += 1
         self.last_kwargs = {
             "mentions": [mention.name for mention in mentions],
             "namespace": [page.slug for page in namespace],
             "cross_domain": [page.slug for page in cross_domain or []],
             "classify_domain": classify_domain,
+            "skill_text": skill_text,
         }
         return self.result
 

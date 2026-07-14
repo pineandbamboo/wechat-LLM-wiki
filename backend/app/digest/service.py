@@ -31,6 +31,7 @@ from app.digest.linker import (
 )
 from app.digest.providers import DigestProvider
 from app.digest.registry import build_digest_provider
+from app.digest.skill import DigestSkill, load_digest_skill
 from app.digest.validator import DigestValidator
 from app.utils.hash import sha256_text
 from app.utils.slug import make_slug
@@ -66,6 +67,10 @@ class DigestService:
         text = source_path.read_text(encoding="utf-8")
         frontmatter, body = _split_frontmatter(text)
         digest_input = build_digest_input_from_markdown(text, source_path=source_path.as_posix())
+        # P-D3.2: user-maintained rules ride along on every compile/link call
+        skill = load_digest_skill(_wiki_root_for_source(source_path))
+        if skill is not None:
+            digest_input = digest_input.model_copy(update={"skill_text": skill.text})
 
         full_content = _load_full_content(source_path, frontmatter, digest_input)
         use_chunked = (
@@ -90,7 +95,7 @@ class DigestService:
 
         if use_chunked:
             return await self._digest_chunked(
-                source_path, frontmatter, body, digest_input, full_content, content_sha
+                source_path, frontmatter, body, digest_input, full_content, content_sha, skill=skill
             )
 
         provider_result = await self.provider.digest(digest_input)
@@ -138,6 +143,7 @@ class DigestService:
             output=output,
             digest_input=digest_input,
             structured_candidates=structured_candidates,
+            skill_version=skill.version if skill else None,
         )
         _apply_link_frontmatter(frontmatter, link_meta=link_meta, link_domain=link_domain)
         source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
@@ -157,6 +163,7 @@ class DigestService:
         digest_input: DigestInput,
         full_content: str,
         content_sha: str,
+        skill: DigestSkill | None = None,
     ) -> DigestRunResult:
         """Deep digest for long documents: per-chapter passes + a synthesis pass.
 
@@ -187,6 +194,7 @@ class DigestService:
                 content_sha256=content_sha,
                 evidence_anchors=anchors,
                 is_personal_writing=False,
+                skill_text=digest_input.skill_text,
             )
             async with semaphore:
                 return await self.provider.digest(chunk_input)
@@ -230,6 +238,7 @@ class DigestService:
                 structured_candidates=[],
                 digest_mode="chunked",
                 digest_chunks=len(chunks),
+                skill_version=skill.version if skill else None,
             )
             source_path.write_text(_join_frontmatter(frontmatter, body), encoding="utf-8")
             return DigestRunResult(
@@ -287,6 +296,7 @@ class DigestService:
             structured_candidates=structured,
             digest_mode="chunked",
             digest_chunks=len(chunks),
+            skill_version=skill.version if skill else None,
         )
         # Machine-readable hierarchy: source -> chapter -> concept. The graph
         # API renders chapter nodes from this, giving the requested
@@ -348,6 +358,7 @@ class DigestService:
                 shortlist(mention_names, in_domain),
                 cross_domain=cross,
                 classify_domain=classify,
+                skill_text=digest_input.skill_text,
             )
         except Exception as exc:  # a linker bug must never sink the digest
             logger.exception("link stage crashed for %s", source_path)
@@ -406,6 +417,7 @@ class DigestService:
             content_sha256=digest_input.content_sha256,
             evidence_anchors=pseudo_anchors,
             is_personal_writing=False,
+            skill_text=digest_input.skill_text,
         )
         try:
             result = await self.provider.digest(synth_input)
@@ -463,6 +475,7 @@ def _apply_digest_frontmatter(
     structured_candidates: list[StructuredDigestCandidate],
     digest_mode: str = "single",
     digest_chunks: int | None = None,
+    skill_version: str | None = None,
 ) -> dict:
     data = dict(frontmatter)
     data["digest_status"] = status
@@ -471,6 +484,9 @@ def _apply_digest_frontmatter(
     data["digest_generated_at"] = datetime.now(timezone.utc).isoformat()
     data["digest_warnings"] = warnings
     data["digest_mode"] = digest_mode
+    if skill_version is not None:
+        # behavior provenance (§3): which skill revision shaped this digest
+        data["digest_skill_version"] = skill_version
     if digest_chunks is not None:
         data["digest_chunks"] = digest_chunks
     if digest_input.is_personal_writing:

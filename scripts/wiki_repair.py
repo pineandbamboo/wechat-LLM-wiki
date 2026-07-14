@@ -73,6 +73,7 @@ from app.digest.linker import (  # noqa: E402
 )
 from app.digest.models import StructuredDigestCandidate  # noqa: E402
 from app.digest.registry import build_digest_provider  # noqa: E402
+from app.digest.skill import load_digest_skill  # noqa: E402
 from app.wiki.candidates import ConceptEntityPlanAction, ConceptEntityPlanner  # noqa: E402
 from app.wiki.compiler import WikiCompiler  # noqa: E402
 from app.wiki.domains import INBOX_DOMAIN, configured_domains, is_valid_domain  # noqa: E402
@@ -241,6 +242,7 @@ def run_relink(root: Path, *, dry_run: bool = False, linker: SemanticLinker | No
         raise SystemExit(f"sources directory not found: {sources_dir}")
     linker = linker or _build_live_linker()
     wiki_root = root / "wiki"
+    skill = load_digest_skill(wiki_root)
     domains_active = len(configured_domains()) > 1
     reports: list[dict] = []
     for source_path in sorted(sources_dir.glob("*.md")):
@@ -270,6 +272,7 @@ def run_relink(root: Path, *, dry_run: bool = False, linker: SemanticLinker | No
                 shortlist(mention_names, in_domain),
                 cross_domain=cross,
                 classify_domain=classify,
+                skill_text=skill.text if skill else None,
             )
         )
         if result is None:

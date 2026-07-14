@@ -33,6 +33,9 @@ class DigestInput(BaseModel):
     content_sha256: str
     evidence_anchors: list[EvidenceAnchor] = Field(default_factory=list)
     is_personal_writing: bool = False
+    # User-maintained rule text from wiki/schema/DIGEST_SKILL.md (P-D3.2),
+    # appended to the compile system prompt. None = no extra rules.
+    skill_text: str | None = None
 
 
 class DigestEvidencePoint(BaseModel):

@@ -287,6 +287,7 @@ class SemanticLinker:
         cross_domain: list[NamespacePage] | None = None,
         classify_domain: bool = False,
         domains: list[Domain] | None = None,
+        skill_text: str | None = None,
     ) -> LinkResult | None:
         """Align mentions against the namespace, batched at the size the
         compliance probe validated (a book's ~100 merged candidates in one
@@ -298,13 +299,16 @@ class SemanticLinker:
             return None
         cross_domain = cross_domain or []
         domains = domains if domains is not None else configured_domains()
+        skill_suffix = (
+            "\n\n# Wiki skill rules (user-maintained)\n" + skill_text if skill_text else ""
+        )
         batch_size = max(1, settings.digest_link_batch_size)
         merged: LinkResult | None = None
         for start in range(0, len(mentions), batch_size):
             batch = mentions[start : start + batch_size]
             # classify the source domain once, on the first batch
             classify = classify_domain and start == 0
-            system = _LINK_SYSTEM_PROMPT + (_DOMAIN_SUFFIX if classify else "")
+            system = _LINK_SYSTEM_PROMPT + (_DOMAIN_SUFFIX if classify else "") + skill_suffix
             user = self._link_user_prompt(batch, namespace, cross_domain, classify, domains)
             output = await self._call_with_retries(system, user, _LinkModelOutput, task="link")
             if output is None:
